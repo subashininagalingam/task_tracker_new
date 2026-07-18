@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}Assign task — Task Tracker{% endblock %}
+{% block page_title %}Assign a task{% endblock %}
+{% block page_sub %}<a href="{% url 'task_assign_list' %}" style="color:var(--accent-600); font-weight:600; text-decoration:none;">&larr; Back to roster</a>{% endblock %}
+
+{% block content %}
+<div class="card card-pad form-card">
+  <form method="post">
+    {% csrf_token %}
+
+    <div class="field">
+      <label for="toName">To</label>
+      <input type="text" id="toName" value="{{ employee.get_full_name|default:employee.username }}" readonly>
+    </div>
+
+    {{ formset.management_form }}
+
+    <div class="task-table-header">
+      <span>Task</span><span>Priority</span><span>Due date</span><span>Due time</span><span></span>
+    </div>
+
+    <div id="task-rows">
+      {% for form in formset %}
+        <div class="task-row">
+          {{ form.task }}
+          {{ form.priority }}
+          {{ form.due_date }}
+          {{ form.due_time }}
+          {% if not forloop.first %}
+            <button type="button" class="remove-row" aria-label="Remove task" onclick="this.closest('.task-row').remove()">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+            </button>
+          {% else %}
+            <span></span>
+          {% endif %}
+        </div>
+      {% endfor %}
+    </div>
+
+    <button type="button" id="add-row-btn" class="link-btn">+ Add another task</button>
+
+    <div class="form-grid">
+      <div class="field">
+        <label for="reportingTo">Reporting to</label>
+        <select id="reportingTo" name="reporting_to" required>
+          <option value="">Select</option>
+          {% for person in reporting_to_choices %}
+            <option value="{{ person.id }}">{{ person.get_full_name|default:person.username }} &mdash; {{ person.get_designation_display|default:person.get_role_display }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="assignedBy">Assigned by</label>
+        <input type="text" id="assignedBy" value="{{ request.user.get_full_name|default:request.user.username }} — {{ request.user.get_designation_display|default:request.user.get_role_display }}" readonly>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <a href="{% url 'task_assign_list' %}" class="btn btn-ghost">Cancel</a>
+      <button type="submit" class="btn btn-primary">Assign task</button>
+    </div>
+  </form>
+</div>
+
+<template id="empty-row-template">
+  <div class="task-row">
+    <textarea name="tasks-__prefix__-task" rows="2" placeholder="Describe the task in detail..."></textarea>
+    <select name="tasks-__prefix__-priority">
+      <option value="LOW">Low</option>
+      <option value="MEDIUM" selected>Medium</option>
+      <option value="HIGH">High</option>
+      <option value="URGENT">Urgent</option>
+    </select>
+    <input type="date" name="tasks-__prefix__-due_date">
+    <input type="time" name="tasks-__prefix__-due_time">
+    <button type="button" class="remove-row" aria-label="Remove task" onclick="this.closest('.task-row').remove()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+    </button>
+  </div>
+</template>
+
+<script>
+document.getElementById('add-row-btn').addEventListener('click', function () {
+  var totalFormsInput = document.querySelector('[name="tasks-TOTAL_FORMS"]');
+  var idx = parseInt(totalFormsInput.value, 10);
+  var template = document.getElementById('empty-row-template').innerHTML.split('__prefix__').join(idx);
+  document.getElementById('task-rows').insertAdjacentHTML('beforeend', template);
+  totalFormsInput.value = idx + 1;
+});
+</script>
+{% endblock %}

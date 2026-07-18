@@ -1,0 +1,21 @@
+from django.urls import path
+from . import views
+
+# Server-rendered page routes -> mounted at root ("") in task_tracker/urls.py
+urlpatterns = [
+    path("dashboard/", views.dashboard, name="dashboard"),
+    path("task-assign/", views.task_assign_list, name="task_assign_list"),
+    path("task-assign/<int:employee_id>/", views.task_assign_form, name="task_assign_form"),
+    path("view-tasks/", views.view_tasks, name="view_tasks"),
+    path("view-tasks/export/", views.export_tasks_csv, name="export_tasks_csv"),
+    path("my-tasks/", views.my_tasks, name="my_tasks"),
+    path("my-tasks/<int:task_id>/status/", views.update_task_status, name="update_task_status"),
+
+    path("tasks/<int:task_id>/", views.task_detail, name="task_detail"),
+    path("tasks/<int:task_id>/edit/", views.task_edit, name="task_edit"),
+    path("tasks/<int:task_id>/attachments/<int:attachment_id>/delete/", views.task_delete_attachment, name="task_delete_attachment"),
+
+    path("notifications/", views.notifications_list, name="notifications"),
+    path("notifications/<int:notification_id>/read/", views.notification_mark_read, name="notification_mark_read"),
+    path("notifications/mark-all-read/", views.notifications_mark_all_read, name="notifications_mark_all_read"),
+]
