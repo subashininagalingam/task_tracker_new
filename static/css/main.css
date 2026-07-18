@@ -1,6 +1,6 @@
 /* =========================================================================
    Task Tracker — UI v2
-   Hand-written CSS design system. No frameworks, no build step.
+   Hand-written CSS design system. 
    Table of contents:
      1. Tokens (colors, spacing, radii, shadows, type)
      2. Reset / base
@@ -467,7 +467,7 @@ a:hover { text-decoration: underline; }
 
 .btn-ghost:hover {
   border-color: var(--accent-500);
-  color: var(--accent-600);
+  color:  #fff;
   text-decoration: none;
 }
 

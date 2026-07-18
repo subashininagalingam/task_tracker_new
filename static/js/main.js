@@ -42,7 +42,7 @@
   //   });
   // });
 
-  applyStoredCollapse();
+  // applyStoredCollapse();
 
   /* ---- Mobile off-canvas sidebar ---- */
   function openMobileSidebar() {

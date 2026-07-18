@@ -4,9 +4,6 @@
 {% block page_sub %}Tasks assigned to you by your reporting person.{% endblock %}
 
 {% block content %}
-<div style="display:flex; justify-content:flex-end; margin-bottom:12px;">
-  <a href="{% url 'export_tasks_csv' %}" class="btn btn-ghost">⬇ Download CSV</a>
-</div>
 <div class="task-card-list">
   {% for task in tasks %}
     <div class="task-card">
