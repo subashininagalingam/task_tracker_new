@@ -6,6 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>{% block title %}Task Tracker{% endblock %}</title>
 <link rel="stylesheet" href="{% static 'css/main.css' %}">
+
 </head>
 <body>
 
@@ -15,7 +16,8 @@
 
   <nav class="sidebar" data-sidebar>
     <div class="sidebar-brand">
-      <div class="brand-logo">T</div>
+      <!-- <div class="brand-logo">T</div> -->
+      <img src="{% static 'image/logo.jpeg' %}" alt="photo" class="brand-logo">
       <div class="brand-name">Task Tracker<span>E2E Solutions</span></div>
       <!-- <button type="button" class="sidebar-collapse-btn" data-sidebar-collapse-toggle aria-label="Collapse sidebar">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
@@ -35,7 +37,7 @@
         </a>
       {% endif %}
       <!-- {# Employee Management is Admin-only (is_superuser) — nobody else, no matter their `role`/`designation`, ever sees these links. #} -->
-      {% if request.user.is_superuser %}
+      {% if request.user.is_superuser or request.user.designation == "MANAGER" %}
         <a href="{% url 'employee_list' %}" class="nav-item {% if request.resolver_match.url_name == 'employee_list' or request.resolver_match.url_name == 'employee_detail' or request.resolver_match.url_name == 'employee_edit' %}active{% endif %}">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
           <span class="nav-label">Employees</span>

@@ -64,7 +64,7 @@ def _recent_activity(tasks_qs, limit=6):
     return activity
 
 
-def _task_previews(tasks_qs, limit=6):
+def _task_previews(tasks_qs, limit=3):
     """Lightweight preview rows for the dashboard's "Recent tasks" list —
     newest first, with just enough fields to render a roster-style row."""
     tasks = list(
@@ -73,7 +73,7 @@ def _task_previews(tasks_qs, limit=6):
     return _attach_overdue_flag(tasks)
 
 
-def _overdue_previews(tasks_qs, limit=6):
+def _overdue_previews(tasks_qs, limit=3):
     """Preview rows for the dashboard's "Overdue tasks" list — soonest-missed
     due date first, so the most urgent items surface at the top."""
     flagged = _attach_overdue_flag(
@@ -84,7 +84,7 @@ def _overdue_previews(tasks_qs, limit=6):
     return overdue[:limit]
 
 
-def _employee_summary(user, limit=6):
+def _employee_summary(user, limit=3):
     """Per-employee open/completed task counts for the dashboard's "Employee
     summary" panel. Reuses the same roster scoping as the Task assign page,
     so nobody sees a workload breakdown for people outside their access."""
@@ -423,11 +423,16 @@ def update_task_status(request, task_id):
         raise PermissionDenied("You can only update the status of your own tasks.")
 
     if request.method == "POST":
+         # Prevent changing status after completion
+        if task.status == TaskStatus.COMPLETED:
+            messages.error(request, "Completed tasks cannot be modified.")
+            return redirect("my_tasks")
         new_status = request.POST.get("status")
         if new_status in TaskStatus.values:
             task.status = new_status
             task.save()
             TaskActivity.objects.create(task=task, actor=request.user, verb=new_status)
+            messages.success(request, "Task status updated successfully.")
         else:
             messages.error(request, "Invalid status.")
 

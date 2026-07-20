@@ -4,6 +4,12 @@
 {% block page_sub %}Tasks assigned to you by your reporting person.{% endblock %}
 
 {% block content %}
+<div>
+  <p class="status-note">
+  <i class="fas fa-info-circle"></i>
+      Once a task is marked as - <strong class="text-success">Completed</strong>, its status cannot be changed.
+  </p>
+</div>
 <div class="task-card-list">
   {% for task in tasks %}
     <div class="task-card">
@@ -11,21 +17,27 @@
         <div class="task-card-title"><a href="{% url 'task_detail' task.id %}" style="color:inherit;">{{ task.title }}</a></div>
         <div class="task-card-meta">
           <span class="priority-pill priority-pill-{{ task.priority|lower }}">{{ task.get_priority_display }}</span>
-          {% if task.due_date %}&middot; Due {{ task.due_date|date:"d M" }}{% endif %}
+          {% if task.due_date %}&middot; Due {{ task.due_date|date:"d M Y" }}, {{ task.due_time|time:"g:i A" }}{% endif %}
           {% if task.is_overdue %}&middot; <span style="color:#b91c1c; font-weight:600;">Overdue</span>{% endif %}
+        </div>
+        <div class="task-detail-meta">
+          <span><strong>Reporting to:</strong> {% if task.reporting_to %}{{ task.reporting_to.get_full_name|default:task.reporting_to.username }}{% else %}&mdash;{% endif %}</span>
+          <span><strong>Created by:</strong> {% if task.created_by %}{{ task.created_by.get_full_name|default:task.created_by.username }}{% else %}&mdash;{% endif %}</span>
         </div>
         <div class="progress-row" style="margin-top:8px; max-width:220px;">
           <div class="progress-track"><div class="progress-fill" style="width:{{ task.progress }}%;"></div></div>
           <div class="progress-label">{{ task.progress }}%</div>
         </div>
       </div>
+    
       <form method="post" action="{% url 'update_task_status' task.id %}" class="status-toggle">
         {% csrf_token %}
         <button type="submit" name="status" value="COMPLETED" class="status-btn {% if task.status == 'COMPLETED' %}active status-completed{% endif %}">Completed</button>
-        <button type="submit" name="status" value="PENDING" class="status-btn {% if task.status == 'PENDING' %}active status-pending{% endif %}">Pending</button>
-        <button type="submit" name="status" value="BLOCKED" class="status-btn {% if task.status == 'BLOCKED' %}active status-blocked{% endif %}">Blocked</button>
-        <button type="submit" name="status" value="IN_PROGRESS" class="status-btn {% if task.status == 'IN_PROGRESS' %}active status-progress{% endif %}">In Progress</button>
+        <button type="submit" name="status" value="PENDING" class="status-btn {% if task.status == 'PENDING' %}active status-pending{% endif %}" {% if task.status == 'COMPLETED' %}disabled{% endif %}>Pending</button>
+        <button type="submit" name="status" value="BLOCKED" class="status-btn {% if task.status == 'BLOCKED' %}active status-blocked{% endif %}" {% if task.status == 'COMPLETED' %}disabled{% endif %}>Blocked</button>
+        <button type="submit" name="status" value="IN_PROGRESS" class="status-btn {% if task.status == 'IN_PROGRESS' %}active status-progress{% endif %}" {% if task.status == 'COMPLETED' %}disabled{% endif %}>In Progress</button>
       </form>
+      
     </div>
   {% empty %}
     <div class="card card-pad">

@@ -9,6 +9,8 @@ class Department(models.TextChoices):
     TESTING = "TESTING", "Testing"
     MARKETING = "MARKETING", "Marketing"
     HR = "HR", "HR"
+    TRAINER = "TRAINER", "Trainer"
+    BDE = "BDE", "Business Development"
     OTHER = "OTHER", "Other"
 
 
@@ -48,6 +50,8 @@ class Designation(models.TextChoices):
     TESTING = "TESTING", "Testing"
     DIGITAL_MARKETING_LEAD = "DIGITAL_MARKETING_LEAD", "Digital Marketing Lead"
     DIGITAL_MARKETING_EXECUTIVE = "DIGITAL_MARKETING_EXECUTIVE", "Digital Marketing Executive"
+    TRAINER = "TRAINER", "Trainer"
+    BDE = "BDE", "Business Development Executive"
     INTERN = "INTERN", "Intern"
 
 

@@ -59,10 +59,23 @@ def can_edit_task_fields(user, task):
 
 
 def can_update_status_progress(user, task):
-    """Status + progress updates: the assignee on their own task, or anyone
-    who can already edit the task's other fields."""
+    """Status + progress updates:
+    - Employee/Intern: own tasks only
+    - HR: own tasks only
+    - Others with edit permission: as per RBAC
+    """
+    
+    # Employees and Interns can update only their own tasks
     if is_employee_tier(user):
         return task.assigned_to_id == user.id
+    
+    # HR can update only their own tasks
+    if (
+        user.role == Role.REPORTING_PERSON
+        and user.designation == Designation.HR
+    ):
+        return task.assigned_to_id == user.id
+    
     return can_edit_task_fields(user, task)
 
 

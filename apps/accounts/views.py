@@ -30,13 +30,23 @@ def register(request):
     return render(request, "registration/register.html", {"form": form})
 
 
-def _require_admin(user):
-    """Employee Management is Admin-only. `is_admin` (== is_superuser) is
-    the single source of truth for "Admin" everywhere in this app — see
-    accounts/models.py `User.is_admin`."""
-    if not user.is_admin:
-        raise PermissionDenied("Only an Admin can access Employee Management.")
 
+    
+from django.core.exceptions import PermissionDenied
+from functools import wraps
+
+def require_admin_or_manager(view_func):
+    @wraps(view_func)
+    def wrapper(request, *args, **kwargs):
+        if not (
+            request.user.is_superuser or
+            request.user.designation == Designation.MANAGER
+        ):
+            raise PermissionDenied(
+                "Only Admin and Manager can access this page."
+            )
+        return view_func(request, *args, **kwargs)
+    return wrapper
 
 def _employee_queryset():
     """Employee Management never lists, shows, or edits Admin (superuser)
@@ -46,10 +56,10 @@ def _employee_queryset():
 
 
 @login_required
+@require_admin_or_manager
 def employee_register(request):
-    """Admin-only: register a new employee. The Employee ID is generated
+    """Admin and Manager-only: register a new employee. The Employee ID is generated
     automatically (E2E-001, E2E-002, ...) — nobody types it in."""
-    _require_admin(request.user)
 
     if request.method == "POST":
         form = EmployeeRegistrationForm(request.POST, request.FILES)
@@ -67,9 +77,10 @@ def employee_register(request):
 
 
 @login_required
+@require_admin_or_manager
 def employee_list(request):
-    """Admin-only: searchable, filterable, paginated employee directory."""
-    _require_admin(request.user)
+    """Admin and Manager-only: searchable, filterable, paginated employee directory."""
+    
 
     employees = _employee_queryset().select_related("team")
 
@@ -122,18 +133,19 @@ def employee_list(request):
 
 
 @login_required
+@require_admin_or_manager
 def employee_detail(request, pk):
-    """Admin-only: read-only view of a single employee's details."""
-    _require_admin(request.user)
+    """Admin and Manager-only: read-only view of a single employee's details."""
     employee = get_object_or_404(_employee_queryset(), pk=pk)
     return render(request, "accounts/employee_detail.html", {"employee": employee})
 
 
 @login_required
+@require_admin_or_manager
 def employee_edit(request, pk):
-    """Admin-only: edit an existing employee's details. Employee ID
+    """Admin and Manager-only: edit an existing employee's details. Employee ID
     (username) is permanent and is never offered as an editable field."""
-    _require_admin(request.user)
+    
     employee = get_object_or_404(_employee_queryset(), pk=pk)
 
     if request.method == "POST":
