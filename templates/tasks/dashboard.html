@@ -139,7 +139,15 @@
       {% for task in recent_tasks %}
         <div class="roster-row">
           <div class="roster-person">
-            <div class="avatar sm">{{ task.assigned_to.get_initials|default:"—" }}</div>
+            <div class="avatar">
+          {% if request.user.photo %}
+          <img src="{{ request.user.photo.url }}" alt="{{ request.user.get_full_name }}" class="avatar-img">
+          {% else %}
+          <div class="avatar">
+            {{ request.user.get_initials }}
+          </div>
+          {% endif %}
+        </div>
             <div>
               <div class="person-name">{{ task.title }}</div>
               <div class="person-role">
@@ -165,7 +173,15 @@
       {% for task in overdue_tasks %}
         <div class="roster-row">
           <div class="roster-person">
-            <div class="avatar sm">{{ task.assigned_to.get_initials|default:"—" }}</div>
+            <div class="avatar">
+          {% if request.user.photo %}
+          <img src="{{ request.user.photo.url }}" alt="{{ request.user.get_full_name }}" class="avatar-img">
+          {% else %}
+          <div class="avatar">
+            {{ request.user.get_initials }}
+          </div>
+          {% endif %}
+        </div>
             <div>
               <div class="person-name">{{ task.title }}</div>
               <div class="person-role">
@@ -195,7 +211,15 @@
         {% for emp in employee_summary %}
           <div class="roster-row">
             <div class="roster-person">
-              <div class="avatar sm">{{ emp.get_initials }}</div>
+              <div class="avatar">
+          {% if request.user.photo %}
+          <img src="{{ request.user.photo.url }}" alt="{{ request.user.get_full_name }}" class="avatar-img">
+          {% else %}
+          <div class="avatar">
+            {{ request.user.get_initials }}
+          </div>
+          {% endif %}
+        </div>
               <div>
                 <div class="person-name">{{ emp.get_full_name|default:emp.username }}</div>
                 <div class="person-role">{{ emp.team.name|default:"No team" }} &middot; {{ emp.completed_count }} completed</div>
@@ -217,7 +241,13 @@
         {% for item in recent_activity %}
           <div class="roster-row">
             <div class="roster-person">
-              <div class="avatar sm">{{ item.user.get_initials }}</div>
+              {% if item.user.photo %}
+                 <img src="{{ item.user.photo.url }}" alt="{{ item.user.get_full_name }}" class="avatar-img">
+              {% else %}
+                 <div class="avatar">
+                 {{ item.user.get_initials }}
+                 </div>
+              {% endif %}
               <div>
                 <div class="person-name">{{ item.user.get_full_name|default:item.user.username }}</div>
                 <div class="person-role">{{ item.action }}</div>

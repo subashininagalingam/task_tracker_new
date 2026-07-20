@@ -99,13 +99,54 @@
         </div>
       </div>
       {% if request.user.is_authenticated %}
-      <div class="identity">
+      <div class="profile-dropdown">
+
+    <button class="identity profile-toggle" type="button">
+
         <div class="identity-text">
-          <div class="name">{{ request.user.get_full_name|default:request.user.username }} <span class="mono" style="color:var(--text-500); font-weight:500;">&middot; {{ request.user.username }}</span></div>
-          <div class="meta">{% if request.user.is_superuser %}Admin{% else %}{{ request.user.get_designation_display|default:request.user.get_role_display }}{% endif %}</div>
+            <div class="name">
+                {{ request.user.get_full_name|default:request.user.username }}
+                <span class="mono" style="color:var(--text-500);font-weight:500;">
+                    &middot; {{ request.user.username }}
+                </span>
+            </div>
+
+            <div class="meta">
+                {% if request.user.is_superuser %}
+                    Admin
+                {% else %}
+                    {{ request.user.get_designation_display|default:request.user.get_role_display }}
+                {% endif %}
+            </div>
         </div>
-        <div class="avatar">{{ request.user.get_initials }}</div>
-      </div>
+
+        <div class="avatar">
+            {% if request.user.photo %}
+                <img src="{{ request.user.photo.url }}" class="avatar-img">
+            {% else %}
+                {{ request.user.get_initials }}
+            {% endif %}
+        </div>
+
+    </button>
+
+    <div class="profile-menu">
+
+        <a href="{% url 'profile' %}">
+            👤 My Profile
+        </a>
+
+        
+        <form action="{% url 'logout' %}" method="post">
+            {% csrf_token %}
+            <button type="submit">
+                🚪 Logout
+            </button>
+        </form>
+
+    </div>
+
+</div>
       {% endif %}
     </header>
 

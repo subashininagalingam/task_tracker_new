@@ -1,7 +1,6 @@
 from django import forms
 from django.contrib.auth.forms import AuthenticationForm
 from .models import User, Role, Designation, Team
-from .utils import create_employee_with_generated_id
 
 # Reporting-person accounts lean on `designation` for scoping (see
 # accounts/permissions.py DESIGNATION_DEPARTMENT_MAP), so it isn't
@@ -40,7 +39,7 @@ class RegisterForm(forms.Form):
         employee_id = self.cleaned_data["employee_id"]
         if User.objects.filter(username=employee_id).exists():
             raise forms.ValidationError("This Employee ID is already registered.")
-        return employee_id
+        return employee_id  
 
     def clean_role(self):
         # Belt-and-braces: reject anything outside Role.values even if a
@@ -84,6 +83,7 @@ class EmployeeRegistrationForm(forms.Form):
     account.
     """
     full_name = forms.CharField(label="Employee name", max_length=150)
+    employee_id = forms.CharField(max_length=20, label="Employee ID")
     email = forms.EmailField(label="Email", required=False)
     role = forms.ChoiceField(label="Role", choices=Role.choices)
     designation = forms.ChoiceField(
@@ -92,6 +92,7 @@ class EmployeeRegistrationForm(forms.Form):
     team = forms.ModelChoiceField(
         label="Team", queryset=Team.objects.all(), required=False, empty_label="No team"
     )
+    photo = forms.ImageField(label="Employee Photo", required=False, widget=forms.FileInput)
     password = forms.CharField(
         label="Initial password", widget=forms.PasswordInput, min_length=8
     )
@@ -102,6 +103,14 @@ class EmployeeRegistrationForm(forms.Form):
         if role not in Role.values:
             raise forms.ValidationError("Invalid role selected.")
         return role
+    
+    def clean_employee_id(self):
+        employee_id = self.cleaned_data["employee_id"]
+
+        if User.objects.filter(username=employee_id).exists():
+            raise forms.ValidationError("This Employee ID already exists.")
+
+        return employee_id
 
     def clean(self):
         cleaned = super().clean()
@@ -120,23 +129,25 @@ class EmployeeRegistrationForm(forms.Form):
         data = self.cleaned_data
         name_parts = data["full_name"].split(maxsplit=1)
 
-        def build_user(employee_id):
-            user = User(
-                username=employee_id,
-                email=data.get("email") or "",
-                role=data["role"],
-                designation=data["designation"] or None,
-                team=data.get("team"),
-                is_active=True,      # Admin-registered -> no approval step needed
-                is_superuser=False,  # This form can never create an Admin
-                is_staff=False,
-            )
-            user.first_name = name_parts[0]
-            user.last_name = name_parts[1] if len(name_parts) > 1 else ""
-            user.set_password(data["password"])
-            return user
+        
+        user = User(
+            username=data["employee_id"],
+            email=data.get("email") or "",
+            role=data["role"],
+            designation=data["designation"] or None,
+            team=data.get("team"),
+            photo=data.get("photo"),
+            is_active=True,      # Admin-registered -> no approval step needed
+            is_superuser=False,  # This form can never create an Admin
+            is_staff=False,
+        )
+        user.first_name = name_parts[0]
+        user.last_name = name_parts[1] if len(name_parts) > 1 else ""
+        user.set_password(data["password"])
+        user.save()
+        return user
 
-        return create_employee_with_generated_id(User, build_user)
+        
 
 
 class EmployeeEditForm(forms.ModelForm):
@@ -152,7 +163,7 @@ class EmployeeEditForm(forms.ModelForm):
 
     class Meta:
         model = User
-        fields = ["email", "role", "designation", "team", "is_active"]
+        fields = ["email", "role", "designation", "team", "photo", "is_active"]
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

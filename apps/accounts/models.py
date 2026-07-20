@@ -1,6 +1,7 @@
 from django.contrib.auth.models import AbstractUser
 from django.core.exceptions import ValidationError
 from django.db import models
+from cloudinary.models import CloudinaryField
 
 
 class Department(models.TextChoices):
@@ -71,11 +72,13 @@ class User(AbstractUser):
     users" action) before they can sign in — Django's auth backend already
     blocks inactive users from logging in, so no extra flag is needed.
     """
-    role = models.CharField(max_length=30, choices=Role.choices, default=Role.EMPLOYEE)
+    role = models.CharField(max_length=30, choices=Role.choices, default=Role.REPORTING_PERSON)
     designation = models.CharField(max_length=30, choices=Designation.choices, null=True, blank=True)
     team = models.ForeignKey(
         Team, on_delete=models.SET_NULL, null=True, blank=True, related_name="members"
     )
+
+    photo=CloudinaryField('employee_photos/',null=True, blank=True)
 
     def __str__(self):
         label = "Admin" if self.is_admin else self.role

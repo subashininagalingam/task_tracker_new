@@ -41,7 +41,17 @@
   {% for task in tasks %}
     <div class="roster-row">
       <div class="roster-person">
-        <div class="avatar sm">{{ task.assigned_to.get_initials|default:"—" }}</div>
+        {% if task.assigned_to %}
+           {% if task.assigned_to.photo %}
+           <img src="{{ task.assigned_to.photo.url }}" alt="{{ task.assigned_to.get_full_name }}" class="avatar-img">
+           {% else %}
+           <div class="avatar">
+            {{ task.assigned_to.get_initials }}
+           </div>
+           {% endif %}
+           {% else %}
+             <div class="avatar">—</div>
+           {% endif %}
         <div>
           <div class="person-name"><a href="{% url 'task_detail' task.id %}" style="color:inherit;">{{ task.title }}</a></div>
           <div class="person-role">

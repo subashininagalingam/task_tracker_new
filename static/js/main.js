@@ -114,3 +114,24 @@
     });
   });
 })();
+
+const profileToggle = document.querySelector(".profile-toggle");
+const profileMenu = document.querySelector(".profile-menu");
+
+if(profileToggle){
+
+    profileToggle.addEventListener("click",function(e){
+
+        e.stopPropagation();
+
+        profileMenu.classList.toggle("show");
+
+    });
+
+    document.addEventListener("click",function(){
+
+        profileMenu.classList.remove("show");
+
+    });
+
+}

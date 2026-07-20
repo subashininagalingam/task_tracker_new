@@ -286,10 +286,17 @@ def task_assign_form(request, employee_id):
 
     # The Admin (superuser) is deliberately excluded here too — this is an
     # employee-selection dropdown, and the Admin should never appear in one.
+
+    # reporting_to_choices = User.objects.filter(
+    #     Q(designation=Designation.MANAGER)
+    #     | reporting_filter
+    # ).exclude(id=employee.id).exclude(is_superuser=True).distinct()
+
     reporting_to_choices = User.objects.filter(
-        Q(designation=Designation.MANAGER)
-        | reporting_filter
-    ).exclude(id=employee.id).exclude(is_superuser=True).distinct()
+        Q(is_superuser=True)                  
+        | Q(designation=Designation.MANAGER) 
+        | reporting_filter                 
+    ).exclude(id=employee.id).distinct()
 
     context = {
         "employee": employee,

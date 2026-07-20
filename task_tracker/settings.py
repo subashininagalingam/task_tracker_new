@@ -3,9 +3,10 @@ Django settings for task_tracker project.
 """
 import os
 from pathlib import Path
-import dj_database_url
+# import dj_database_url
 from datetime import timedelta
 from decouple import config, Csv
+import cloudinary
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -67,24 +68,22 @@ WSGI_APPLICATION = 'task_tracker.wsgi.application'
 # --- DATABASE ---
 # Defaults to SQLite for easy local setup. In production, set these env vars
 # to point at PostgreSQL instead (see .env.example).
-# if config("DB_ENGINE", default="sqlite") == "postgres":
-#     DATABASES = {
-#         'default': {
-#             'ENGINE': 'django.db.backends.postgresql',
-#             'NAME': config('DB_NAME'),
-#             'USER': config('DB_USER', default='postgres'),
-#             'PASSWORD': config('DB_PASSWORD'),
-#             'HOST': config('DB_HOST', default='localhost'),
-#             'PORT': config('DB_PORT', default='5432'),
-#         }
+# DATABASES = {
+#     'default': {
+#         'ENGINE': 'django.db.backends.postgresql',
+#         'NAME': 'task_tracker',
+#         'USER' :'postgres',
+#         'PASSWORD' :'suba',
+#         'HOST' :'localhost',
+#         'PORT' :'5432',
 #     }
-# else:
-#     DATABASES = {
-#         'default': {
-#             'ENGINE': 'django.db.backends.sqlite3',
-#             'NAME': BASE_DIR / 'db.sqlite3',
-#         }
+# }
+# DATABASES = {
+#     'default': {
+#         'ENGINE': 'django.db.backends.sqlite3',
+#         'NAME': BASE_DIR / 'db.sqlite3',
 #     }
+# }
 
 DATABASES = {
    'default': dj_database_url.parse(os.environ.get("DATABASE_URL"))
@@ -192,4 +191,17 @@ LOGGING = {
         "django": {"handlers": ["console"], "level": "INFO", "propagate": False},
         "django.request": {"handlers": ["console"], "level": "ERROR", "propagate": False},
     },
+}
+
+cloudinary.config(
+    cloud_name='dxslozfwa',
+    api_key='761268614366864',
+    api_secret='0rEtaxo9thaaIB_ieP-GnsUMdII',
+    secure=True
+)
+
+CLOUDINARY_STORAGE = {
+    'CLOUD_NAME': 'dxslozfwa',
+    'API_KEY':'761268614366864',
+    'API_SECRET': '0rEtaxo9thaaIB_ieP-GnsUMdII',
 }

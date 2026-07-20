@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block title %}My Profile{% endblock %}
+{% block page_title %}My Profile{% endblock %}
+
+{% block content %}
+
+<div class="card">
+
+    <div style="text-align:center;">
+
+        {% if request.user.photo %}
+            <img src="{{ request.user.photo.url }}"
+                 style="width:130px;height:130px;border-radius:50%;object-fit:cover;">
+        {% else %}
+            <div class="avatar large">
+                {{ request.user.get_initials }}
+            </div>
+        {% endif %}
+
+        <h2>{{ request.user.get_full_name }}</h2>
+
+        <p>{{ request.user.username }}</p>
+
+    </div>
+
+    <table class="table">
+        <tr>
+            <th>Employee ID</th>
+            <td>{{ request.user.employee_id }}</td>
+        </tr>
+
+        <tr>
+            <th>Email</th>
+            <td>{{ request.user.email }}</td>
+        </tr>
+
+        <tr>
+            <th>Phone</th>
+            <td>{{ request.user.phone_number }}</td>
+        </tr>
+
+        <tr>
+            <th>Role</th>
+            <td>{{ request.user.get_role_display }}</td>
+        </tr>
+
+        <tr>
+            <th>Designation</th>
+            <td>{{ request.user.get_designation_display }}</td>
+        </tr>
+
+        <tr>
+            <th>Department</th>
+            <td>{{ request.user.department }}</td>
+        </tr>
+
+    </table>
+
+   
+
+</div>
+
+{% endblock %}

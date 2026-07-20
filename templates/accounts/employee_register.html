@@ -6,15 +6,21 @@
 {% block content %}
 <div class="card card-pad form-card">
 
-  <div class="banner-info">The Employee ID is generated automatically (e.g. E2E-004) once you submit this form — it can't be set manually.</div>
+  <!-- <div class="banner-info">The Employee ID is generated automatically (e.g. E2E-004) once you submit this form — it can't be set manually.</div> -->
 
-  <form method="post">
+  <form method="post" enctype="multipart/form-data">
     {% csrf_token %}
 
     <div class="field">
       <label>{{ form.full_name.label }}</label>
       {{ form.full_name }}
       {% for error in form.full_name.errors %}<div class="alert alert-error">{{ error }}</div>{% endfor %}
+    </div>
+
+    <div class="field">
+      <label>{{ form.employee_id.label }}</label>
+      {{ form.employee_id }}
+      {% for error in form.employee_id.errors %}<div class="alert alert-error">{{ error }}</div>{% endfor %}
     </div>
 
     <div class="field">
@@ -38,6 +44,11 @@
     <div class="field">
       <label>{{ form.team.label }}</label>
       {{ form.team }}
+    </div>
+    <div class="field">
+      <label>{{ form.photo.label }}</label>
+      {{ form.photo }}
+      {% for error in form.photo.errors %}<div class="alert alert-error">{{ error }}</div>{% endfor %}
     </div>
 
     <div class="form-grid">

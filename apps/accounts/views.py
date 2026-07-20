@@ -52,7 +52,7 @@ def employee_register(request):
     _require_admin(request.user)
 
     if request.method == "POST":
-        form = EmployeeRegistrationForm(request.POST)
+        form = EmployeeRegistrationForm(request.POST, request.FILES)
         if form.is_valid():
             employee = form.save()
             messages.success(
@@ -149,3 +149,7 @@ def employee_edit(request, pk):
         form = EmployeeEditForm(instance=employee)
 
     return render(request, "accounts/employee_edit.html", {"form": form, "employee": employee})
+
+@login_required
+def profile(request):
+    return render(request, "accounts/profile.html")
