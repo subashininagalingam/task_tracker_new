@@ -3,7 +3,7 @@ Django settings for task_tracker project.
 """
 import os
 from pathlib import Path
-# import dj_database_url
+import dj_database_url
 from datetime import timedelta
 from decouple import config, Csv
 import cloudinary
