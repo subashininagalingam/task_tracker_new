@@ -57,13 +57,18 @@
           <div class="person-name"><a href="{% url 'task_detail' task.id %}" style="color:inherit;">{{ task.title }}</a></div>
           <div class="person-role">
             {% if task.assigned_to %}
-    {{ task.assigned_to.get_full_name|default:task.assigned_to.username }}
-  {% else %}
-    Unassigned
-  {% endif %}
-  &mdash; {{ task.team.name|default:"No team" }}
-  {% if task.due_date %}&middot; Due {{ task.due_date|date:"d M" }}{% if task.due_time %}, {{ task.due_time|time:"g:i A" }}{% endif %}{% endif %}
-  &middot; {{ task.progress }}% complete
+            {{ task.assigned_to.get_full_name|default:task.assigned_to.username }}
+            {% else %}
+            Unassigned
+            {% endif %}
+            &mdash; {{ task.team.name|default:"No team" }}
+            {% if task.due_date %}&middot; Due {{ task.due_date|date:"d M" }}{% if task.due_time %}, {{ task.due_time|time:"g:i A" }}{% endif %}{% endif %}
+            &middot; {{ task.progress }}% complete
+  
+          </div>
+          <div class="task-detail-meta">
+            <span>Reporting to: {% if task.reporting_to %}{{ task.reporting_to.get_full_name|default:task.reporting_to.username }}{% else %}&mdash;{% endif %}</span>
+            <span>Created by: {% if task.created_by %}{{ task.created_by.get_full_name|default:task.created_by.username }}{% else %}&mdash;{% endif %}</span>
           </div>
         </div>
       </div>

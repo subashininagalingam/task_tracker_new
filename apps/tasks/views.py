@@ -579,6 +579,29 @@ def task_edit(request, task_id):
 
 
 @login_required
+def task_delete(request, task_id):
+    """Permanently deletes a task. Gated on the same permission as full field
+    edits (can_edit_task_fields), so the assignee-only tier and HR (view-only)
+    can never delete a task — only creators/managers with edit rights can.
+    Requires a POST (confirmation page) to actually delete; a GET just shows
+    the confirmation prompt."""
+    task = get_object_or_404(
+        Task.objects.select_related("team", "assigned_to"), pk=task_id,
+    )
+
+    if not can_edit_task_fields(request.user, task):
+        raise PermissionDenied("You don't have permission to delete this task.")
+
+    if request.method == "POST":
+        title = task.title
+        task.delete()
+        messages.success(request, f'Task "{title}" was deleted.')
+        return redirect("view_tasks")
+
+    return render(request, "tasks/task_delete_confirm.html", {"task": task})
+
+
+@login_required
 def task_delete_attachment(request, task_id, attachment_id):
     task = get_object_or_404(Task, pk=task_id)
     attachment = get_object_or_404(task.attachments, pk=attachment_id)

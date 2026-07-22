@@ -48,7 +48,10 @@
           </div>
           <div class="field">
             <label>Password</label>
-            {{ form.password }}
+            <div class="password-field">
+              {{ form.password }}
+              <button type="button" class="password-toggle-btn" data-toggle-password>👁</button>
+            </div>
           </div>
 
           {% if form.errors %}
@@ -70,5 +73,6 @@
 
   </div>
 </div>
+<script src="{% static 'js/main.js' %}"></script>
 </body>
 </html>

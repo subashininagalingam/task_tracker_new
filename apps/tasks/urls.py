@@ -18,4 +18,5 @@ urlpatterns = [
     path("notifications/", views.notifications_list, name="notifications"),
     path("notifications/<int:notification_id>/read/", views.notification_mark_read, name="notification_mark_read"),
     path("notifications/mark-all-read/", views.notifications_mark_all_read, name="notifications_mark_all_read"),
+    path("tasks/<int:task_id>/delete/", views.task_delete, name="task_delete"),
 ]

@@ -576,7 +576,6 @@ input[type=email],
 input[type=password],
 input[type=date],
 input[type=time],
-input[type=file],
 select,
 textarea {
   width: 100%;
@@ -618,6 +617,83 @@ textarea { resize: vertical; }
   margin-top: 4px;
 }
 
+input[type=file] {
+  width: 100%;
+  padding: 6px 12px 6px 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  cursor: pointer;
+  transition: border-color var(--speed-fast), box-shadow var(--speed-fast);
+}
+
+input[type=file]:focus {
+  outline: none;
+  border-color: var(--accent-500);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+input[type=file]::file-selector-button,
+input[type=file]::-webkit-file-upload-button {
+  font-family: inherit;
+  font-size: 12.8px;
+  font-weight: 650;
+  color: #fff;
+  background: var(--accent-600);
+  border: none;
+  border-radius: var(--radius-sm);
+  padding: 8px 14px;
+  margin-right: 12px;
+  cursor: pointer;
+  transition: background var(--speed-fast);
+}
+
+input[type=file]::file-selector-button:hover,
+input[type=file]::-webkit-file-upload-button:hover {
+  background: var(--accent-700);
+}
+
+.password-field {
+  position: relative;
+}
+
+.password-field input {
+  padding-right: 40px;
+}
+
+.password-toggle-btn {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  padding: 4px;
+  cursor: pointer;
+  font-size: 16px;
+  line-height: 1;
+  color: var(--text-500);
+  opacity: 0.7;
+}
+.password-toggle-btn:hover { opacity: 1; color: var(--accent-600); }
+
+.password-field input::-ms-reveal,
+.password-field input::-ms-clear {
+  display: none;
+}
+
+
+.password-field input[type="password"]::-webkit-credentials-auto-fill-button,
+.password-field input[type="password"]::-webkit-contacts-auto-fill-button {
+  visibility: hidden;
+  display: none !important;
+  pointer-events: none;
+  position: absolute;
+  right: 0;
+}
+.password-field input {
+  padding-right: 40px;
+}
 /* Multi-task assign table */
 .task-table-header {
   display: grid;

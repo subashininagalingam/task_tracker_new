@@ -54,14 +54,21 @@
     <div class="form-grid">
       <div class="field">
         <label>{{ form.password.label }}</label>
-        {{ form.password }}
+        <div class="password-field">
+          {{ form.password }}
+          <button type="button" class="password-toggle-btn" data-toggle-password>👁</button>
+        </div>
         {% for error in form.password.errors %}<div class="alert alert-error">{{ error }}</div>{% endfor %}
       </div>
       <div class="field">
         <label>{{ form.confirm_password.label }}</label>
-        {{ form.confirm_password }}
+        <div class="password-field">
+          {{ form.confirm_password }}
+          <button type="button" class="password-toggle-btn" data-toggle-password>👁</button>
+        </div>
         {% for error in form.confirm_password.errors %}<div class="alert alert-error">{{ error }}</div>{% endfor %}
       </div>
+    
     </div>
 
     {% if form.non_field_errors %}

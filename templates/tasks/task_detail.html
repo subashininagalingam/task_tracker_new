@@ -20,10 +20,16 @@
       <span>Created by: {% if task.created_by %}{{ task.created_by.get_full_name|default:task.created_by.username }}{% else %}&mdash;{% endif %}</span>
     </div>
   </div>
-  {% if can_edit %}
-    <a href="{% url 'task_edit' task.id %}" class="btn btn-ghost">Edit task</a>
-  {% endif %}
+  <div>
+    {% if can_edit %}
+      <a href="{% url 'task_edit' task.id %}" class="btn btn-primary">Edit task</a>
+    {% endif %}
+    {% if can_edit %}
+      <a href="{% url 'task_delete' task_id=task.id %}" class="btn btn-danger" style="background:#c0392b;color:#fff;padding:8px 16px;border-radius:6px;text-decoration:none;">Delete task</a>
+    {% endif %}
+  </div>
 </div>
+
 
 <div class="card card-pad" style="margin-bottom:20px;">
   <div class="progress-row" style="margin-bottom:10px;">

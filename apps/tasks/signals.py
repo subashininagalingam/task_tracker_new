@@ -20,19 +20,38 @@ ASSIGNEE_NOTIFY_VERBS = {"CREATED", "REASSIGNED", "PRIORITY_CHANGED", "DUE_DATE_
 PARTICIPANT_VERBS = {"COMMENTED", "ATTACHMENT_ADDED", "ATTACHMENT_REMOVED", "PROGRESS_UPDATED"}
 
 
+from django.contrib.auth import get_user_model
+
+User = get_user_model()
+
 def _recipients_for(activity):
     task = activity.task
     recipients = set()
 
     if activity.verb in STATUS_VERBS:
         recipients.update(filter(None, [task.created_by, task.reporting_to]))
-    elif activity.verb in ASSIGNEE_NOTIFY_VERBS:
-        if task.assigned_to_id:
-            recipients.add(task.assigned_to)
-    elif activity.verb in PARTICIPANT_VERBS:
-        recipients.update(filter(None, [task.assigned_to, task.created_by, task.reporting_to]))
 
+    elif activity.verb in ASSIGNEE_NOTIFY_VERBS:
+        recipients.update(filter(None, [task.assigned_to]))
+
+    elif activity.verb in PARTICIPANT_VERBS:
+        recipients.update(filter(None, [
+            task.assigned_to,
+            task.created_by,
+            task.reporting_to,
+        ]))
+
+    # Notify all Admins
+    recipients.update(User.objects.filter(is_superuser=True))
+
+    # Notify all Overall Leads / Managers
+    recipients.update(
+        User.objects.filter(designation="MANAGER", is_active=True)
+    )
+
+    # Don't notify the person who performed the action
     recipients.discard(activity.actor)
+
     return recipients
 
 

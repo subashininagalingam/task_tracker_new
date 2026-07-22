@@ -150,13 +150,13 @@
         <div class="roster-row">
           <div class="roster-person">
             <div class="avatar">
-          {% if request.user.photo %}
-          <img src="{{ request.user.photo.url }}" alt="{{ request.user.get_full_name }}" class="avatar-img">
-          {% else %}
-          <div class="avatar">
-            {{ request.user.get_initials }}
-          </div>
-          {% endif %}
+              {% if task.assigned_to.photo %}
+              <img src="{{ task.assigned_to.photo.url }}" alt="{{ task.assigned_to.get_full_name }}" class="avatar-img">
+              {% else %}
+              <div class="avatar">
+                {{ task.assigned_to.get_initials }}
+              </div>
+              {% endif %}
         </div>
             <div>
               <div class="person-name">{{ task.title }}</div>
@@ -184,14 +184,14 @@
         <div class="roster-row">
           <div class="roster-person">
             <div class="avatar">
-          {% if request.user.photo %}
-          <img src="{{ request.user.photo.url }}" alt="{{ request.user.get_full_name }}" class="avatar-img">
-          {% else %}
-          <div class="avatar">
-            {{ request.user.get_initials }}
-          </div>
-          {% endif %}
-        </div>
+              {% if task.assigned_to.photo %}
+              <img src="{{ task.assigned_to.photo.url }}" alt="{{ task.assigned_to.get_full_name }}" class="avatar-img">
+              {% else %}
+              <div class="avatar">
+                {{ task.assigned_to.get_initials }}
+              </div>
+              {% endif %}
+            </div>
             <div>
               <div class="person-name">{{ task.title }}</div>
               <div class="person-role">
@@ -222,13 +222,13 @@
           <div class="roster-row">
             <div class="roster-person">
               <div class="avatar">
-          {% if request.user.photo %}
-          <img src="{{ request.user.photo.url }}" alt="{{ request.user.get_full_name }}" class="avatar-img">
-          {% else %}
-          <div class="avatar">
-            {{ request.user.get_initials }}
-          </div>
-          {% endif %}
+                {% if emp.photo %}
+                <img src="{{ emp.photo.url }}" alt="{{ emp.get_full_name }}" class="avatar-img">
+                {% else %}
+                <div class="avatar">
+                  {{ emp.get_initials }}
+                </div>
+                {% endif %}
         </div>
               <div>
                 <div class="person-name">{{ emp.get_full_name|default:emp.username }}</div>

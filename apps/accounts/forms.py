@@ -94,9 +94,23 @@ class EmployeeRegistrationForm(forms.Form):
     )
     photo = forms.ImageField(label="Employee Photo", required=False, widget=forms.FileInput)
     password = forms.CharField(
-        label="Initial password", widget=forms.PasswordInput, min_length=8
-    )
-    confirm_password = forms.CharField(label="Confirm password", widget=forms.PasswordInput)
+    label="Initial password",
+    min_length=8,
+    widget=forms.PasswordInput(attrs={
+        "class": "password-input",
+        "autocomplete": "new-password",
+    }),
+)
+
+    confirm_password = forms.CharField(
+    label="Confirm password",
+    widget=forms.PasswordInput(attrs={
+        "class": "password-input",
+        "autocomplete": "new-password",
+    }),
+)
+
+    
 
     def clean_role(self):
         role = self.cleaned_data["role"]

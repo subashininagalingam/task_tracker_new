@@ -135,3 +135,13 @@ if(profileToggle){
     });
 
 }
+
+
+document.querySelectorAll("[data-toggle-password]").forEach(function (btn) {
+  btn.addEventListener("click", function () {
+    var input = btn.closest(".password-field").querySelector("input");
+    var showing = input.type === "text";
+    input.type = showing ? "password" : "text";
+    btn.textContent = showing ? "👁" : "🙈";
+  });
+});
