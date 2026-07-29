@@ -8,9 +8,12 @@ from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db.models import Count, Q
 from django.forms import formset_factory
-from django.http import HttpResponse, HttpResponseForbidden
+from django.http import HttpResponse, HttpResponseForbidden, JsonResponse
 from django.shortcuts import render, redirect, get_object_or_404
 from django.utils import timezone
+
+from django.conf import settings
+from django.views.decorators.http import require_GET, require_POST
 
 from apps.accounts.models import Designation, Role
 from apps.accounts.permissions import (
@@ -18,7 +21,7 @@ from apps.accounts.permissions import (
     get_visible_tasks_queryset, is_employee_tier,
 )
 from .forms import TaskAttachmentForm, TaskCommentForm, TaskEditForm, TaskRowForm, TaskStatusProgressForm
-from .models import Task, TaskActivity, TaskNotification, TaskPriority, TaskStatus
+from .models import PushSubscription, Task, TaskActivity, TaskNotification, TaskPriority, TaskStatus
 from .permissions import (
     can_comment_or_attach, can_delete_attachment, can_edit_task_fields,
     can_update_status_progress, can_view_task,
@@ -648,3 +651,72 @@ def notifications_mark_all_read(request):
     if request.method == "POST":
         request.user.task_notifications.filter(is_read=False).update(is_read=True)
     return redirect("notifications")
+
+@login_required
+def push_public_key(request):
+    return JsonResponse({"publicKey": settings.VAPID_PUBLIC_KEY})
+
+
+@login_required
+@require_POST
+def push_subscribe(request):
+    try:
+        data = json.loads(request.body.decode("utf-8"))
+        endpoint = data["endpoint"]
+        keys = data["keys"]
+        PushSubscription.objects.update_or_create(
+            endpoint=endpoint,
+            defaults={
+                "user": request.user,
+                "p256dh": keys["p256dh"],
+                "auth": keys["auth"],
+            },
+        )
+        return JsonResponse({"ok": True})
+    except (KeyError, TypeError, ValueError, json.JSONDecodeError):
+        return JsonResponse({"ok": False, "error": "Invalid subscription payload."}, status=400)
+
+
+@login_required
+@require_POST
+def push_unsubscribe(request):
+    try:
+        data = json.loads(request.body.decode("utf-8"))
+        endpoint = data.get("endpoint")
+    except (ValueError, json.JSONDecodeError):
+        endpoint = None
+    if endpoint:
+        PushSubscription.objects.filter(endpoint=endpoint, user=request.user).delete()
+    return JsonResponse({"ok": True})
+
+
+@login_required
+@require_GET
+def notifications_poll(request):
+    since = request.GET.get("since", "0")
+    since_id = int(since) if since.isdigit() else 0
+
+    qs = (
+        request.user.task_notifications
+        .select_related("task")
+        .filter(id__gt=since_id)
+        .order_by("id")[:20]
+    )
+
+    notifications = [
+        {
+            "id": n.id,
+            "verb": n.verb,
+            "message": n.message,
+            "task_id": n.task_id,
+            "priority": n.task.priority if n.task_id else None,
+        }
+        for n in qs
+    ]
+    last_id = notifications[-1]["id"] if notifications else since_id
+
+    return JsonResponse({
+        "notifications": notifications,
+        "last_id": last_id,
+        "unread_count": request.user.task_notifications.filter(is_read=False).count(),
+    })

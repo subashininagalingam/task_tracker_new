@@ -19,4 +19,9 @@ urlpatterns = [
     path("notifications/<int:notification_id>/read/", views.notification_mark_read, name="notification_mark_read"),
     path("notifications/mark-all-read/", views.notifications_mark_all_read, name="notifications_mark_all_read"),
     path("tasks/<int:task_id>/delete/", views.task_delete, name="task_delete"),
+    
+    path("notifications/poll/", views.notifications_poll, name="notifications_poll"),
+    path("push/public-key/", views.push_public_key, name="push_public_key"),
+    path("push/subscribe/", views.push_subscribe, name="push_subscribe"),
+    path("push/unsubscribe/", views.push_unsubscribe, name="push_unsubscribe"),
 ]

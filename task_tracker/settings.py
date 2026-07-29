@@ -205,3 +205,13 @@ CLOUDINARY_STORAGE = {
     'API_KEY':'761268614366864',
     'API_SECRET': '0rEtaxo9thaaIB_ieP-GnsUMdII',
 }
+
+VAPID_PUBLIC_KEY = config(
+    "VAPID_PUBLIC_KEY",
+    default="BHVqVTjk0O8I8MxQBfqw0CBaHjVxh3pPIla_ROeZ5M9hZ4ersUotVgdgFmxjiozLMs-FFoVoyGk15aXxpJK7CFs",
+)
+VAPID_PRIVATE_KEY = config(
+    "VAPID_PRIVATE_KEY",
+    default="0MbiJrnTYK66LysUjYeBzofPQKFDXtLErZ4w3zz1Jds",
+)
+VAPID_CLAIM_EMAIL = config("VAPID_CLAIM_EMAIL", default="admin@task-tracker.local")

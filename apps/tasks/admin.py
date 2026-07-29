@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Task, TaskActivity, TaskAttachment, TaskComment, TaskNotification
+from .models import PushSubscription, Task, TaskActivity, TaskAttachment, TaskComment, TaskNotification
 
 
 @admin.register(Task)
@@ -34,3 +34,9 @@ class TaskNotificationAdmin(admin.ModelAdmin):
     list_display = ("recipient", "verb", "message", "is_read", "created_at")
     list_filter = ("verb", "is_read")
     readonly_fields = ("recipient", "task", "actor", "verb", "message", "created_at")
+
+
+@admin.register(PushSubscription)
+class PushSubscriptionAdmin(admin.ModelAdmin):
+    list_display = ("user", "endpoint", "created_at")
+    readonly_fields = ("user", "endpoint", "p256dh", "auth", "created_at")

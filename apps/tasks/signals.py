@@ -5,10 +5,19 @@ API viewsets, admin) — log the activity once and the notification follows
 automatically. This is the single place that decides *who* gets notified
 for each kind of event.
 """
+import json
+import logging
+
+from django.conf import settings
 from django.db.models.signals import post_save
 from django.dispatch import receiver
+from django.urls import reverse
+
+from pywebpush import WebPushException, webpush
 
 from .models import TaskActivity, TaskNotification
+
+logger = logging.getLogger(__name__)
 
 # Status changes: the people managing the task should hear about it.
 STATUS_VERBS = {"PENDING", "IN_PROGRESS", "BLOCKED", "COMPLETED"}
@@ -41,18 +50,45 @@ def _recipients_for(activity):
             task.reporting_to,
         ]))
 
-    # Notify all Admins
     recipients.update(User.objects.filter(is_superuser=True))
-
-    # Notify all Overall Leads / Managers
     recipients.update(
         User.objects.filter(designation="MANAGER", is_active=True)
     )
-
-    # Don't notify the person who performed the action
     recipients.discard(activity.actor)
 
     return recipients
+
+
+def _send_push_for_new_task(recipient, task, message):
+    subscriptions = recipient.push_subscriptions.all()
+    if not subscriptions:
+        return
+
+    payload = json.dumps({
+        "title": "New task assigned",
+        "body": message,
+        "priority": task.priority,
+        "task_id": task.id,
+        "url": reverse("task_detail", args=[task.id]),
+    })
+
+    for subscription in subscriptions:
+        try:
+            webpush(
+                subscription_info={
+                    "endpoint": subscription.endpoint,
+                    "keys": {"p256dh": subscription.p256dh, "auth": subscription.auth},
+                },
+                data=payload,
+                vapid_private_key=settings.VAPID_PRIVATE_KEY,
+                vapid_claims={"sub": f"mailto:{settings.VAPID_CLAIM_EMAIL}"},
+            )
+        except WebPushException as exc:
+            status = getattr(exc.response, "status_code", None)
+            if status in (404, 410):
+                subscription.delete()
+            else:
+                logger.warning("Push send failed for %s: %s", recipient, exc)
 
 
 @receiver(post_save, sender=TaskActivity)
@@ -75,3 +111,7 @@ def create_notifications_for_activity(sender, instance, created, **kwargs):
         )
         for recipient in recipients
     ])
+
+    if instance.verb == "CREATED" and instance.task_id:
+        for recipient in recipients:
+            _send_push_for_new_task(recipient, instance.task, message)
