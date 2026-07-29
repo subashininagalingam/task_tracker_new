@@ -31,6 +31,28 @@
     } catch (err) {}
   }
 
+  function showTaskNotification(n) {
+    if (!("Notification" in window)) return;
+    if (Notification.permission !== "granted") return;
+
+    const priorityLabel = n.priority
+      ? n.priority.charAt(0) + n.priority.slice(1).toLowerCase()
+      : "";
+    const notification = new Notification("New task assigned", {
+      body: n.message + (priorityLabel ? ` (Priority: ${priorityLabel})` : ""),
+      icon: "/static/image/logo.jpeg",
+      tag: "task-" + n.id, // same task ku rendu notification varadhu
+    });
+
+    notification.onclick = () => {
+      window.focus();
+      if (n.task_id) {
+        window.location.href = "/tasks/" + n.task_id + "/";
+      }
+      notification.close();
+    };
+  }
+
   function updateBadge(count) {
     const badge = document.querySelector('[data-notification-badge]');
     if (!badge) return;
@@ -50,7 +72,10 @@
         if (!data) return;
         if (data.notifications && data.notifications.length) {
           data.notifications.forEach((n) => {
-            if (n.verb === "CREATED") playSoundForPriority(n.priority);
+            if (n.verb === "CREATED") {
+              playSoundForPriority(n.priority);
+              showTaskNotification(n);
+            }
           });
         }
         if (data.last_id) localStorage.setItem(LAST_ID_KEY, String(data.last_id));
