@@ -26,6 +26,13 @@ class TaskRowForm(forms.Form):
         required=False,
         widget=forms.TimeInput(attrs={"type": "time"}),
     )
+    attachment = forms.FileField(required=False)
+
+    def clean_attachment(self):
+        uploaded_file = self.cleaned_data.get("attachment")
+        if uploaded_file:
+            validate_attachment_file(uploaded_file)
+        return uploaded_file
 
     def clean(self):
         cleaned = super().clean()

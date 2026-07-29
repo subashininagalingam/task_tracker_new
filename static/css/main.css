@@ -17,8 +17,9 @@
      13. Dashboard (quick actions, stats, charts, splits)
      14. Task detail
      15. Filter bar / pagination
-     16. Auth screens (login / register)
-     17. Responsive breakpoints
+     16. Pop up
+     17. Auth screens (login / register)
+     18. Responsive breakpoints
    ========================================================================= */
 
 /* ---------- 1. Tokens ---------------------------------------------------- */
@@ -852,6 +853,43 @@ input[type=file]::-webkit-file-upload-button:hover {
     opacity: 0.7;
 }
 
+/* Disabled input & select */
+input:disabled,
+select:disabled,
+textarea:disabled {
+    background-color: #f3f4f6;
+    color: #6b7280;
+    border: 1px solid #d1d5db;
+    cursor: not-allowed;
+    opacity: 0.8;
+}
+
+/* Disabled button */
+button:disabled,
+.btn:disabled {
+    background-color: #9ca3af !important;
+    border-color: #9ca3af !important;
+    color: #ffffff !important;
+    cursor: not-allowed !important;
+    opacity: 0.8;
+    
+}
+
+
+.disabled-btn {
+    opacity: 0.5;
+    cursor: not-allowed !important;
+    filter: grayscale(100%);
+}
+
+
+/* Optional: Disabled select arrow */
+select:disabled {
+    appearance: none;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+}
+
 .status-note {
     margin-top: 8px;
     padding: 8px 12px;
@@ -1052,7 +1090,7 @@ input[type=file]::-webkit-file-upload-button:hover {
 
 .stat-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(6, minmax(150px, 1fr));
   gap: 18px;
   margin-bottom: 30px;
 }
@@ -1209,7 +1247,51 @@ input[type=file]::-webkit-file-upload-button:hover {
 }
 .pagination-info { font-size: 12.8px; color: var(--text-500); }
 
-/* ---------- 16. Auth screens ------------------------------------------------- */
+/* ---------------- 16. Pop up -------------------------- */
+
+.popup-overlay {
+    display:none;
+    position:fixed;
+    inset:0;
+    background:rgba(0,0,0,0.5);
+    justify-content:center;
+    align-items:center;
+    z-index:9999;
+}
+
+.popup-box {
+    background:#fff;
+    padding:25px;
+    border-radius:12px;
+    width:350px;
+    text-align:center;
+}
+
+.popup-actions {
+    display:flex;
+    justify-content:center;
+    gap:15px;
+    margin-top:20px;
+}
+
+.cancel-btn,
+.confirm-btn {
+    padding:8px 18px;
+    border:none;
+    border-radius:6px;
+    cursor:pointer;
+}
+
+.confirm-btn {
+    background:#16a34a;
+    color:white;
+}
+
+.cancel-btn {
+    background:#ddd;
+}
+
+/* ---------- 17. Auth screens ------------------------------------------------- */
 .auth-shell {
   display: flex;
   align-items: center;
@@ -1277,7 +1359,7 @@ input[type=file]::-webkit-file-upload-button:hover {
   padding: 10px;
 }
 
-/* ---------- 17. Responsive --------------------------------------------------- */
+/* ---------- 18. Responsive --------------------------------------------------- */
 @media (max-width: 1080px) {
   .task-detail-grid { grid-template-columns: 1fr; }
 }

@@ -5,7 +5,7 @@
 
 {% block content %}
 <div class="card card-pad form-card">
-  <form method="post">
+  <form method="post" enctype="multipart/form-data">
     {% csrf_token %}
 
     <div class="field">
@@ -33,6 +33,13 @@
           {% else %}
             <span></span>
           {% endif %}
+          <div style="grid-column: 1 / -1;">
+            <label style="display:block; font-size:11.5px; font-weight:650; color:var(--text-500); margin:2px 0 6px; text-transform:uppercase; letter-spacing:0.04em;">
+              Attachment <span style="text-transform:none; font-weight:400;">(optional)</span>
+            </label>
+            {{ form.attachment }}
+            {% if form.attachment.errors %}<div class="alert alert-error">{{ form.attachment.errors|striptags }}</div>{% endif %}
+          </div>
         </div>
       {% endfor %}
     </div>
@@ -76,6 +83,12 @@
     <button type="button" class="remove-row" aria-label="Remove task" onclick="this.closest('.task-row').remove()">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
     </button>
+    <div style="grid-column: 1 / -1;">
+      <label style="display:block; font-size:11.5px; font-weight:650; color:var(--text-500); margin:2px 0 6px; text-transform:uppercase; letter-spacing:0.04em;">
+        Attachment <span style="text-transform:none; font-weight:400;">(optional)</span>
+      </label>
+      <input type="file" name="tasks-__prefix__-attachment">
+    </div>
   </div>
 </template>
 

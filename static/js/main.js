@@ -145,3 +145,15 @@ document.querySelectorAll("[data-toggle-password]").forEach(function (btn) {
     btn.textContent = showing ? "👁" : "🙈";
   });
 });
+
+// ===== Completed alert ========== 
+function openCompletePopup(taskId) {
+    document.getElementById("completePopup").style.display = "flex";
+
+    document.getElementById("completeForm").action =
+        `/tasks/update-status/${taskId}/`;
+}
+
+function closeCompletePopup() {
+    document.getElementById("completePopup").style.display = "none";
+}

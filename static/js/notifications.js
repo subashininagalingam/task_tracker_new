@@ -101,8 +101,9 @@
 
     navigator.serviceWorker
       .register("/static/js/sw.js")
-      .then((registration) =>
-        registration.pushManager.getSubscription().then((existing) => {
+      .then((registration) => {
+        console.log("[push] service worker registered, scope:", registration.scope);
+        return registration.pushManager.getSubscription().then((existing) => {
           if (existing) return existing;
           return fetch(PUSH_KEY_URL, { credentials: "same-origin" })
             .then((res) => res.json())
@@ -112,18 +113,27 @@
                 applicationServerKey: urlBase64ToUint8Array(data.publicKey),
               })
             );
-        })
-      )
+        });
+      })
       .then((subscription) => {
         if (!subscription) return;
+        console.log("[push] subscription created:", subscription.endpoint);
         return fetch(PUSH_SUBSCRIBE_URL, {
           method: "POST",
           credentials: "same-origin",
           headers: { "Content-Type": "application/json", "X-CSRFToken": getCsrfToken() },
           body: JSON.stringify(subscription.toJSON()),
+        }).then((res) => {
+          if (!res.ok) {
+            console.error("[push] server rejected subscription:", res.status);
+          } else {
+            console.log("[push] subscription saved on server.");
+          }
         });
       })
-      .catch(() => {});
+      .catch((err) => {
+        console.error("[push] setup failed:", err);
+      });
   }
 
   function requestPushPermissionOnce() {

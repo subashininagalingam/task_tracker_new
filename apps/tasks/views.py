@@ -21,7 +21,7 @@ from apps.accounts.permissions import (
     get_visible_tasks_queryset, is_employee_tier,
 )
 from .forms import TaskAttachmentForm, TaskCommentForm, TaskEditForm, TaskRowForm, TaskStatusProgressForm
-from .models import PushSubscription, Task, TaskActivity, TaskNotification, TaskPriority, TaskStatus
+from .models import PushSubscription, Task, TaskActivity, TaskNotification, TaskPriority, TaskStatus, TaskAttachment
 from .permissions import (
     can_comment_or_attach, can_delete_attachment, can_edit_task_fields,
     can_update_status_progress, can_view_task,
@@ -29,7 +29,7 @@ from .permissions import (
 
 User = get_user_model()
 
-TaskRowFormSet = formset_factory(TaskRowForm, extra=2, can_delete=True)
+TaskRowFormSet = formset_factory(TaskRowForm, extra=1, can_delete=True)
 
 PAGE_SIZE = 20
 
@@ -238,11 +238,25 @@ def task_assign_form(request, employee_id):
         raise PermissionDenied("You don't have permission to assign tasks to this employee.")
 
     if request.method == "POST":
-        formset = TaskRowFormSet(request.POST, prefix="tasks")
+        formset = TaskRowFormSet(request.POST, request.FILES, prefix="tasks")
         reporting_to_id = request.POST.get("reporting_to") or None
+
+        # Snapshot *before* creating anything below — today's other tasks for
+        # this employee that still have a due date and aren't done yet. If any
+        # of the tasks being assigned now turns out to be HIGH/URGENT, these
+        # get pushed out by a day (their day just got busier).
+        todays_other_tasks = list(
+            Task.objects.filter(
+                assigned_to=employee,
+                created_at__date=timezone.localdate(),
+                due_date__isnull=False,
+            ).exclude(status=TaskStatus.COMPLETED)
+            .exclude(priority__in=[TaskPriority.HIGH, TaskPriority.URGENT])
+        )
 
         if formset.is_valid():
             created = 0
+            urgent_task_added = False
             for form in formset:
                 data = form.cleaned_data
                 if not data or data.get("_skip") or data.get("DELETE"):
@@ -259,7 +273,35 @@ def task_assign_form(request, employee_id):
                     created_by=request.user,
                 )
                 TaskActivity.objects.create(task=task, actor=request.user, verb="CREATED")
+
+                if task.priority in (TaskPriority.HIGH, TaskPriority.URGENT):
+                    urgent_task_added = True
+
+                uploaded_file = data.get("attachment")
+                if uploaded_file:
+                    TaskAttachment.objects.create(
+                        task=task,
+                        file=uploaded_file,
+                        original_filename=uploaded_file.name,
+                        size=uploaded_file.size,
+                        uploaded_by=request.user,
+                    )
+                    TaskActivity.objects.create(
+                        task=task, actor=request.user, verb="ATTACHMENT_ADDED", detail=uploaded_file.name,
+                    )
+
                 created += 1
+
+            if urgent_task_added and todays_other_tasks:
+                for other_task in todays_other_tasks:
+                    other_task.due_date = other_task.due_date + timezone.timedelta(days=1)
+                    other_task.save(update_fields=["due_date"])
+                    TaskActivity.objects.create(
+                        task=other_task,
+                        actor=request.user,
+                        verb="DUE_DATE_CHANGED",
+                        detail="Pushed out by 1 day — a higher-priority task was just assigned today.",
+                    )
 
             if created:
                 messages.success(
@@ -467,6 +509,11 @@ def task_detail(request, task_id):
         section = request.POST.get("section")
 
         if section == "status" and can_update:
+
+            if task.status == TaskStatus.COMPLETED:
+                messages.error(request, "Completed tasks cannot be modified.")
+                return redirect("task_detail", task_id=task.id)
+    
             status_form = TaskStatusProgressForm(request.POST, instance=task)
             if status_form.is_valid():
                 old_status, old_progress = task.status, task.progress
