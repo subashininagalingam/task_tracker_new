@@ -94,8 +94,7 @@
         {% for comment in comments %}
         <div class="comment-item">
           <div class="comment-head">
-            <span class="comment-author">{{
-              comment.author.get_full_name|default:comment.author.username|default:"Deleted user" }}</span>
+            <span class="comment-author">{{ comment.author.get_full_name|default:comment.author.username|default:"Deleted user" }}</span>
             <span>{{ comment.created_at|date:"d M Y, g:i A" }}</span>
           </div>
           <div class="comment-body">{{ comment.body }}</div>
