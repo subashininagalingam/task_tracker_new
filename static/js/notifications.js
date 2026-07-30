@@ -10,9 +10,58 @@
   const POLL_INTERVAL_MS = 15000;
   const LAST_ID_KEY = "tt_last_notification_id";
 
+  const SOUND_BY_PRIORITY = {
+    LOW: "/static/sound/task-new-normal.wav",
+    MEDIUM: "/static/sound/task-new-normal.wav",
+    HIGH: "/static/sound/task-new-urgent.wav",
+    URGENT: "/static/sound/task-new-urgent.wav",
+  };
+
+  const TITLE_BY_VERB = {
+    CREATED: "New task assigned",
+    COMPLETED: "Task completed",
+  };
+  const NOTIFY_VERBS = new Set(["CREATED", "COMPLETED"]);
+
   function getCsrfToken() {
     const match = document.cookie.match(/csrftoken=([^;]+)/);
     return match ? match[1] : "";
+  }
+
+  function playSoundForPriority(priority) {
+    const src = SOUND_BY_PRIORITY[priority] || SOUND_BY_PRIORITY.MEDIUM;
+    try {
+      const audio = new Audio(src);
+      audio.volume = 0.85;
+      // Autoplay can be blocked until the person has interacted with the
+      // page at least once — that's a browser policy, not a bug here.
+      audio.play().catch(() => {});
+    } catch (err) {
+      /* no-op */
+    }
+  }
+
+  function showTaskNotification(n) {
+    if (!("Notification" in window)) return;
+    if (Notification.permission !== "granted") return;
+
+    const title = TITLE_BY_VERB[n.verb] || "Task Tracker";
+    const priorityLabel = n.priority
+      ? n.priority.charAt(0) + n.priority.slice(1).toLowerCase()
+      : "";
+    const notification = new Notification(title, {
+      body: n.message + (priorityLabel ? ` (Priority: ${priorityLabel})` : ""),
+      icon: "/static/image/logo.jpeg",
+      tag: "task-" + n.id, // same task ku rendu notification varadhu
+    });
+
+    notification.onclick = () => {
+      window.focus();
+      if (n.task_id) {
+        window.location.href = "/tasks/" + n.task_id + "/";
+      }
+      notification.close();
+    };
   }
 
   function updateBadge(count) {
@@ -26,16 +75,26 @@
     }
   }
 
-  // Just keeps the sidebar "unread" badge fresh without a page reload.
-  // Actual notification popup + sound (open tab or fully closed browser)
-  // both come from the real Web Push path below — that's the only source
-  // of the popup/sound now, so there's no duplicate notification.
+  // Runs while this tab is open — foreground OR a background/minimized tab.
+  // Plays the actual mixkit sound + shows a popup from right here on the
+  // page, since a page that's open can control its own audio (a fully
+  // closed browser cannot — that's handled by real push + sw.js instead,
+  // which deliberately skips showing its own notification whenever it sees
+  // this tab is open, so there's no duplicate popup).
   function poll() {
     const since = localStorage.getItem(LAST_ID_KEY) || "0";
     fetch(`${POLL_URL}?since=${encodeURIComponent(since)}`, { credentials: "same-origin" })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (!data) return;
+        if (data.notifications && data.notifications.length) {
+          data.notifications.forEach((n) => {
+            if (NOTIFY_VERBS.has(n.verb)) {
+              playSoundForPriority(n.priority);
+              showTaskNotification(n);
+            }
+          });
+        }
         if (data.last_id) localStorage.setItem(LAST_ID_KEY, String(data.last_id));
         updateBadge(data.unread_count || 0);
       })

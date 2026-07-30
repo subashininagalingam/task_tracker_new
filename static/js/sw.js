@@ -1,3 +1,9 @@
+// Service worker for Task Tracker push notifications.
+// Only fires its own notification (OS default sound) when NO tab of this
+// site is open at all — if a tab is open (even minimized/background), the
+// page itself already shows a notification with the actual mixkit sound
+// via notifications.js, so this skips to avoid a duplicate popup.
+
 self.addEventListener("install", () => {
   self.skipWaiting();
 });
@@ -25,7 +31,15 @@ self.addEventListener("push", (event) => {
     },
   };
 
-  event.waitUntil(self.registration.showNotification(title, options));
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clientList) => {
+      // Any window of this site open at all (visible or just minimized/
+      // background) — the open tab's own notifications.js will handle the
+      // popup + custom sound instead, so don't show a second one here.
+      if (clientList.length > 0) return;
+      return self.registration.showNotification(title, options);
+    })
+  );
 });
 
 self.addEventListener("notificationclick", (event) => {
