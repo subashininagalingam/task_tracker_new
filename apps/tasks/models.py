@@ -2,6 +2,7 @@ from django.conf import settings
 from django.core.validators import FileExtensionValidator, MaxValueValidator, MinValueValidator
 from django.db import models
 from apps.accounts.models import Team
+from cloudinary.models import CloudinaryField
 
 
 class TaskStatus(models.TextChoices):
@@ -204,10 +205,7 @@ class TaskAttachment(models.Model):
     the model level (defense in depth) and again in the form/serializer that
     receives the upload, so invalid files never reach storage."""
     task = models.ForeignKey(Task, on_delete=models.CASCADE, related_name="attachments")
-    file = models.FileField(
-        upload_to=task_attachment_path,
-        validators=[FileExtensionValidator(allowed_extensions=ALLOWED_ATTACHMENT_EXTENSIONS)],
-    )
+    file = CloudinaryField('id_proofs/', resource_type="raw")
     original_filename = models.CharField(max_length=255, blank=True)
     size = models.PositiveIntegerField(default=0, help_text="Size in bytes")
     uploaded_by = models.ForeignKey(

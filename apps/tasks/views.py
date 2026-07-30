@@ -15,6 +15,8 @@ from django.utils import timezone
 from django.conf import settings
 from django.views.decorators.http import require_GET, require_POST
 
+import cloudinary.uploader
+
 from apps.accounts.models import Designation, Role
 from apps.accounts.permissions import (
     get_assignable_employees, can_assign_to, get_roster_scope_message,
@@ -661,9 +663,24 @@ def task_delete_attachment(request, task_id, attachment_id):
 
     if request.method == "POST":
         filename = attachment.original_filename
-        attachment.file.delete(save=False)
+
+        # Delete file from Cloudinary
+        if attachment.file:
+            cloudinary.uploader.destroy(
+                attachment.file.public_id,
+                resource_type="raw"
+            )
+
+        # Delete database record
         attachment.delete()
-        TaskActivity.objects.create(task=task, actor=request.user, verb="ATTACHMENT_REMOVED", detail=filename)
+
+        TaskActivity.objects.create(
+            task=task,
+            actor=request.user,
+            verb="ATTACHMENT_REMOVED",
+            detail=filename
+        )
+
         messages.success(request, "Attachment removed.")
 
     return redirect("task_detail", task_id=task.id)

@@ -130,7 +130,7 @@
             <div class="attachment-meta">{{ attachment.size_display }} &middot; uploaded by {{ attachment.uploaded_by.get_full_name|default:attachment.uploaded_by.username|default:"someone" }} on {{ attachment.uploaded_at|date:"d M Y" }}</div>
           </div>
           <div class="attachment-actions">
-            <a href="{{ attachment.file.url }}" class="btn btn-ghost" target="_blank" rel="noopener">Download</a>
+            <a href="{{ attachment.file.url }}" class="btn btn-ghost" target="_blank" rel="noopener">Preview</a>
             {% if can_edit or attachment.uploaded_by_id == request.user.id %}
             <form method="post" action="{% url 'task_delete_attachment' task.id attachment.id %}">
               {% csrf_token %}

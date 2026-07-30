@@ -1,5 +1,7 @@
 from django.urls import path
 from . import views
+from django.conf import settings
+from django.conf.urls.static import static
 
 # Server-rendered page routes -> mounted at root ("") in task_tracker/urls.py
 urlpatterns = [
@@ -24,4 +26,4 @@ urlpatterns = [
     path("push/public-key/", views.push_public_key, name="push_public_key"),
     path("push/subscribe/", views.push_subscribe, name="push_subscribe"),
     path("push/unsubscribe/", views.push_unsubscribe, name="push_unsubscribe"),
-]
+]+ static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
