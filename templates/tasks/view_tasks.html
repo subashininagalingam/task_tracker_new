@@ -85,11 +85,5 @@
   {% endfor %}
 </div>
 
-{% if paginator.num_pages > 1 %}
-  <div class="pagination">
-    {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}&q={{ query|urlencode }}&status={{ status_filter|urlencode }}&priority={{ priority_filter|urlencode }}">&larr; Prev</a>{% endif %}
-    <span class="pagination-info">Page {{ page_obj.number }} of {{ paginator.num_pages }}</span>
-    {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}&q={{ query|urlencode }}&status={{ status_filter|urlencode }}&priority={{ priority_filter|urlencode }}">Next &rarr;</a>{% endif %}
-  </div>
-{% endif %}
+{% include "partials/pagination.html" %}
 {% endblock %}

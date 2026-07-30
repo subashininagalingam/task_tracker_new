@@ -15,9 +15,14 @@
 
 <div class="roster-list">
   {% for note in notifications %}
-    <div class="roster-row" style="{% if not note.is_read %}background:var(--banner-bg);{% endif %}">
+    <div class="roster-row {% if note.task %}roster-row-status-{{ note.task.status|lower }}{% endif %}" style="{% if not note.is_read %}background:var(--banner-bg);{% endif %}">
       <div>
-        <div class="person-name">{{ note.message }} - {{ note.actor.get_full_name|default:note.actor.username }}</div>
+        <div class="person-name">
+          {{ note.message }} - {{ note.actor.get_full_name|default:note.actor.username }}
+          {% if note.task %}
+            <span class="pill status-pill status-pill-{{ note.task.status|lower }}">{{ note.task.get_status_display }}</span>
+          {% endif %}
+        </div>
         <div class="person-role">{{ note.created_at|date:"d M Y, g:i A" }}</div>
       </div>
       <div class="roster-actions">
@@ -37,11 +42,5 @@
   {% endfor %}
 </div>
 
-{% if paginator.num_pages > 1 %}
-  <div class="pagination">
-    {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}">&larr; Prev</a>{% endif %}
-    <span class="pagination-info">Page {{ page_obj.number }} of {{ paginator.num_pages }}</span>
-    {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}">Next &rarr;</a>{% endif %}
-  </div>
-{% endif %}
+{% include "partials/pagination.html" %}
 {% endblock %}
