@@ -3,6 +3,7 @@ from django.core.validators import FileExtensionValidator, MaxValueValidator, Mi
 from django.db import models
 from apps.accounts.models import Team
 from cloudinary.models import CloudinaryField
+from django_ckeditor_5.fields import CKEditor5Field
 
 
 class TaskStatus(models.TextChoices):
@@ -10,6 +11,7 @@ class TaskStatus(models.TextChoices):
     IN_PROGRESS = "IN_PROGRESS", "In Progress"
     BLOCKED = "BLOCKED", "Blocked"
     COMPLETED = "COMPLETED", "Completed"
+    CANCELLED = "CANCELLED", "Cancelled"
 
 
 class TaskPriority(models.TextChoices):
@@ -17,6 +19,22 @@ class TaskPriority(models.TextChoices):
     MEDIUM = "MEDIUM", "Medium"
     HIGH = "HIGH", "High"
     URGENT = "URGENT", "Urgent"
+
+
+class TeamLeadApprovalStatus(models.TextChoices):
+    """Tracks the cross-team approval workflow on a Task.
+
+    NOT_REQUIRED — ordinary same-team assignment, nothing to approve.
+    PENDING      — assigned across teams; the target team's lead has been
+                   notified and hasn't decided yet. The task exists and is
+                   visible to the assignee right away, just flagged.
+    APPROVED / REJECTED — the target team's lead (or someone with full
+                   access) has made a decision.
+    """
+    NOT_REQUIRED = "NOT_REQUIRED", "Not required"
+    PENDING = "PENDING", "Pending"
+    APPROVED = "APPROVED", "Approved"
+    REJECTED = "REJECTED", "Rejected"
 
 
 # Attachment validation limits — enforced both here (model-level, so it also
@@ -32,7 +50,7 @@ MAX_ATTACHMENT_SIZE_BYTES = 10 * 1024 * 1024  # 10 MB
 
 class Task(models.Model):
     title = models.CharField(max_length=200)
-    description = models.TextField(blank=True)
+    description = CKEditor5Field('Description', config_name='extends')
     status = models.CharField(max_length=20, choices=TaskStatus.choices, default=TaskStatus.PENDING)
     priority = models.CharField(max_length=10, choices=TaskPriority.choices, default=TaskPriority.MEDIUM)
 
@@ -59,6 +77,28 @@ class Task(models.Model):
 
     due_date = models.DateField(null=True, blank=True)
     due_time = models.TimeField(null=True, blank=True)
+
+    # Set when this task was assigned to someone outside the assigner's own
+    # team — the target team's lead is notified and must Approve/Reject from
+    # their Notifications page before it's considered signed off. Ordinary
+    # same-team assignments stay NOT_REQUIRED and are never gated on this.
+    team_lead_approval_status = models.CharField(
+        max_length=20,
+        choices=TeamLeadApprovalStatus.choices,
+        default=TeamLeadApprovalStatus.NOT_REQUIRED,
+    )
+    team_lead_decided_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="+",
+        help_text="Team Lead who approved or rejected this cross-team assignment.",
+    )
+    team_lead_decided_at = models.DateTimeField(null=True, blank=True)
+
+    # Snapshot of task.status right before a rejection cancels it, so that if
+    # the Team Lead later reverses the decision to Approved, the task's real
+    # progress (e.g. it was already IN_PROGRESS) is restored instead of being
+    # reset to a blank PENDING.
+    pre_cancel_status = models.CharField(max_length=20, blank=True, default="")
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -109,8 +149,12 @@ class Task(models.Model):
         return bool(
             self.due_date
             and self.due_date < timezone.localdate()
-            and self.status != TaskStatus.COMPLETED
+            and self.status not in (TaskStatus.COMPLETED, TaskStatus.CANCELLED)
         )
+
+    @property
+    def is_pending_team_lead_approval(self):
+        return self.team_lead_approval_status == TeamLeadApprovalStatus.PENDING
 
 
 class TaskActivity(models.Model):
@@ -133,6 +177,9 @@ class TaskActivity(models.Model):
             ("COMMENTED", "Commented"),
             ("ATTACHMENT_ADDED", "Attachment added"),
             ("ATTACHMENT_REMOVED", "Attachment removed"),
+            ("APPROVAL_REQUESTED", "Team lead approval requested"),
+            ("APPROVAL_GRANTED", "Team lead approval granted"),
+            ("APPROVAL_REJECTED", "Team lead approval rejected"),
         ]
     )
 
@@ -164,6 +211,7 @@ class TaskActivity(models.Model):
             "IN_PROGRESS": f'Started working on "{title}"',
             "BLOCKED": f'Flagged "{title}" as blocked',
             "COMPLETED": f'Marked "{title}" as completed',
+            "CANCELLED": f'Cancelled "{title}" — Team Lead rejected the cross-team assignment',
             "PRIORITY_CHANGED": f'Changed priority of "{title}"',
             "PROGRESS_UPDATED": f'Updated progress on "{title}"',
             "DUE_DATE_CHANGED": f'Changed due date of "{title}"',
@@ -171,6 +219,9 @@ class TaskActivity(models.Model):
             "COMMENTED": f'Commented on "{title}"',
             "ATTACHMENT_ADDED": f'Added an attachment to "{title}"',
             "ATTACHMENT_REMOVED": f'Removed an attachment from "{title}"',
+            "APPROVAL_REQUESTED": f'Approval requested for cross-team assignment: "{title}"',
+            "APPROVAL_GRANTED": f'Approved cross-team assignment: "{title}"',
+            "APPROVAL_REJECTED": f'Rejected cross-team assignment: "{title}"',
         }.get(self.verb, f'Updated "{title}"')
         if self.detail:
             return f"{base} ({self.detail})"

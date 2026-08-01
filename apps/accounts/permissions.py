@@ -149,6 +149,70 @@ def can_assign_to(user, employee):
     return False
 
 
+# --- "My Team" roster scoping ---
+#
+# Distinct from get_assignable_employees() above: that one is about *task
+# assignment* targets (Admin/Manager can assign to anyone). "My Team" is a
+# people-management roster, so the Admin's scope here is deliberately
+# narrower — the leadership layer (Reporting persons) rather than every
+# employee in the company.
+
+MY_TEAM_DESIGNATIONS = (
+    Designation.TECHNICAL_LEAD,
+    Designation.TESTING_LEAD,
+    Designation.DIGITAL_MARKETING_LEAD,
+    Designation.TEAM_LEAD_DEVELOPER,
+)
+
+
+def can_view_my_team(user):
+    """Who is allowed onto the My Team page at all."""
+    if has_full_access(user):
+        return True
+    return user.role == Role.REPORTING_PERSON and user.designation in MY_TEAM_DESIGNATIONS
+
+
+def get_my_team_queryset(user, User):
+    """Returns the queryset of team members visible to `user` on My Team.
+
+    Admin (is_superuser) / Manager -> all Reporting persons.
+    Technical/Testing/Digital Marketing Lead -> everyone in that department.
+    Team Lead (Developer)          -> members of their own team only.
+    Everyone else                  -> nothing.
+    """
+    base = User.objects.exclude(is_superuser=True).exclude(id=user.id)
+
+    if has_full_access(user):
+        return base.filter(role=Role.REPORTING_PERSON)
+
+    if user.role == Role.REPORTING_PERSON:
+        department = DESIGNATION_DEPARTMENT_MAP.get(user.designation)
+        if department:
+            if not user.team_id:
+                return User.objects.none()
+            return base.filter(team_id=user.team_id)
+
+    return User.objects.none()
+
+
+def get_my_team_scope_message(user):
+    """Human-readable banner text shown at the top of the My Team page."""
+    if has_full_access(user):
+        return "Showing all Reporting Persons across the company."
+
+    if user.role == Role.REPORTING_PERSON:
+        if user.designation == Designation.TECHNICAL_LEAD:
+            return "Showing your team members in the Development department."
+        if user.designation == Designation.TESTING_LEAD:
+            return "Showing your team members in the Testing department."
+        if user.designation == Designation.DIGITAL_MARKETING_LEAD:
+            return "Showing your team members in the Marketing department."
+        if user.designation == Designation.TEAM_LEAD_DEVELOPER:
+            return "Showing the members of your team."
+
+    return "You don't have a team to view."
+
+
 def get_roster_scope_message(user):
     """Human-readable banner text shown at the top of the Task assign page."""
     if has_full_access(user):
@@ -165,3 +229,51 @@ def get_roster_scope_message(user):
             return "You can assign and view tasks for your team only."
 
     return "You don't have access to assign tasks."
+
+
+# --- Cross-team assignment approval ---
+#
+# When a task is assigned to someone outside the assigner's own team, the
+# *target* team's lead needs to know and sign off on it — not the assigner
+# self-declaring approval. These two helpers find who that is and check
+# whether a given user is one of them.
+
+def get_team_lead_reviewers(team):
+    """Users who can approve/reject a cross-team assignment into `team`:
+    first choice is that specific team's own lead (TEAM_LEAD_DEVELOPER
+    scoped by team_id — the only team-scoped lead designation this app
+    has); department-wide leads (Technical/Testing/Digital Marketing Lead)
+    are included too, since they also have full oversight of the team's
+    department. If neither exists for that department, Managers are the
+    fallback, so a pending approval is never left with nobody able to act."""
+    from django.contrib.auth import get_user_model
+    from django.db.models import Q
+
+    User = get_user_model()
+
+    if not team:
+        return User.objects.none()
+
+    dept_designations = [
+        designation for designation, department in DESIGNATION_DEPARTMENT_MAP.items()
+        if department == team.department
+    ]
+
+    scope = Q(designation=Designation.TEAM_LEAD_DEVELOPER, team_id=team.id)
+    if dept_designations:
+        scope |= Q(designation__in=dept_designations)
+
+    reviewers = User.objects.filter(scope, is_active=True)
+    if not reviewers.exists():
+        reviewers = User.objects.filter(designation=Designation.MANAGER, is_active=True)
+    return reviewers
+
+
+def can_review_team_lead_approval(user, task):
+    """Object-level check: can `user` approve/reject this task's pending
+    cross-team assignment?"""
+    if user.is_superuser:
+        return True
+    if not task.team_id:
+        return False
+    return get_team_lead_reviewers(task.team).filter(pk=user.pk).exists()

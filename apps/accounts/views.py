@@ -4,6 +4,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db.models import Q
+from django.http import JsonResponse
 from django.shortcuts import render, redirect, get_object_or_404
 
 from .forms import RegisterForm, EmployeeRegistrationForm, EmployeeEditForm
@@ -165,3 +166,32 @@ def employee_edit(request, pk):
 @login_required
 def profile(request):
     return render(request, "accounts/profile.html")
+
+
+@login_required
+def mention_feed(request):
+    """@mention autocomplete feed for CKEditor 5's Mention plugin.
+
+    Called as /api/mentions/?query=<typed text>. Returns a JSON array of
+    items the frontend renders in the dropdown; `id` must include the
+    marker ("@") since that's what gets inserted into the editor.
+    """
+    query = request.GET.get("query", "").strip()
+    users = User.objects.all()
+    if query:
+        users = users.filter(
+            Q(username__istartswith=query)
+            | Q(first_name__istartswith=query)
+            | Q(last_name__istartswith=query)
+        )
+    users = users.order_by("username")[:10]
+
+    results = [
+        {
+            "id": f"@{user.username}",
+            "text": f"@{user.username}",
+            "name": user.get_full_name() or user.username,
+        }
+        for user in users
+    ]
+    return JsonResponse(results, safe=False)

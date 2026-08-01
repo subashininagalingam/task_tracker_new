@@ -7,6 +7,7 @@ from django.conf.urls.static import static
 urlpatterns = [
     path("dashboard/", views.dashboard, name="dashboard"),
     path("task-assign/", views.task_assign_list, name="task_assign_list"),
+    path("my-team/", views.my_team, name="my_team"),
     path("task-assign/<int:employee_id>/", views.task_assign_form, name="task_assign_form"),
     path("view-tasks/", views.view_tasks, name="view_tasks"),
     path("view-tasks/export/", views.export_tasks_csv, name="export_tasks_csv"),
@@ -20,6 +21,7 @@ urlpatterns = [
     path("notifications/", views.notifications_list, name="notifications"),
     path("notifications/<int:notification_id>/read/", views.notification_mark_read, name="notification_mark_read"),
     path("notifications/mark-all-read/", views.notifications_mark_all_read, name="notifications_mark_all_read"),
+    path("tasks/<int:task_id>/team-lead-decision/<str:decision>/", views.task_team_lead_decision, name="task_team_lead_decision"),
     path("tasks/<int:task_id>/delete/", views.task_delete, name="task_delete"),
     
     path("notifications/poll/", views.notifications_poll, name="notifications_poll"),

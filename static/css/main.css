@@ -843,6 +843,7 @@ input[type=file]::-webkit-file-upload-button:hover {
 .status-pill-pending    { background: var(--warning-bg); color: var(--warning); }
 .status-pill-in_progress{ background: var(--info-bg);    color: var(--info); }
 .status-pill-blocked    { background: var(--danger-bg);  color: var(--danger); }
+.status-pill-cancelled  { background: var(--surface-alt); color: var(--text-400); text-decoration: line-through; }
 
 /* Notification rows get a colored left-edge matching their task's status,
    so the list is scannable at a glance: completed=green, pending=orange,

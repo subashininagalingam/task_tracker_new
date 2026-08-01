@@ -1,5 +1,6 @@
 from django import forms
 from django.core.exceptions import ValidationError
+from django_ckeditor_5.widgets import CKEditor5Widget
 
 from .models import Task, TaskAttachment, TaskComment, TaskPriority, TaskStatus
 from .validators import (
@@ -11,9 +12,14 @@ from .validators import (
 
 class TaskRowForm(forms.Form):
     """One row in the 'Assign a task' table. A formset repeats this per task."""
-    task = forms.CharField(
+    task_title = forms.CharField(
         required=False,
-        widget=forms.Textarea(attrs={"rows": 2, "placeholder": "Describe the task in detail..."}),
+        max_length=200,
+        widget=forms.TextInput(attrs={"placeholder": "e.g. Prepare onboarding checklist", "required": True}),
+    )
+    task_description = forms.CharField(
+        required=False,
+        widget=CKEditor5Widget(config_name='extends', attrs={"placeholder": "Task description (optional)"}),
     )
     priority = forms.ChoiceField(
         choices=TaskPriority.choices, required=False, initial=TaskPriority.MEDIUM,
@@ -38,7 +44,7 @@ class TaskRowForm(forms.Form):
         cleaned = super().clean()
         # An entirely blank row (user added a row but never filled it) should
         # just be skipped rather than raising a "this field is required" error.
-        if not cleaned.get("task"):
+        if not cleaned.get("task_title"):
             cleaned["_skip"] = True
             return cleaned
 
@@ -90,7 +96,14 @@ class TaskEditForm(forms.ModelForm):
 class TaskStatusProgressForm(forms.ModelForm):
     """The only form the assignee (Employee/Intern) ever gets: status and
     progress on their own task. Kept as its own form (rather than reusing
-    TaskEditForm) so there is no way for extra fields to sneak in."""
+    TaskEditForm) so there is no way for extra fields to sneak in.
+
+    'Cancelled' is deliberately left out of the choices here — that status
+    only ever gets set by the Team Lead reject decision (see
+    task_team_lead_decision), which also snapshots pre_cancel_status.
+    Letting anyone set it through this generic form would desync that
+    bookkeeping and let an Employee/Intern (or anyone else with edit rights)
+    cancel a task on their own, which isn't allowed."""
 
     class Meta:
         model = Task
@@ -98,6 +111,13 @@ class TaskStatusProgressForm(forms.ModelForm):
         widgets = {
             "progress": forms.NumberInput(attrs={"min": 0, "max": 100, "step": 5}),
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["status"].choices = [
+            (value, label) for value, label in self.fields["status"].choices
+            if value != TaskStatus.CANCELLED
+        ]
 
     def clean_progress(self):
         progress = self.cleaned_data.get("progress")

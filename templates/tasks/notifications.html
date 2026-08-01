@@ -22,11 +22,40 @@
           {% if note.task %}
             <span class="pill status-pill status-pill-{{ note.task.status|lower }}">{{ note.task.get_status_display }}</span>
           {% endif %}
+          {% if note.verb == "APPROVAL_REQUESTED" %}
+            {% if note.task.team_lead_approval_status == "PENDING" %}
+              <span class="pill" style="background:var(--warning-bg); color:var(--warning);">Awaiting your decision</span>
+            {% elif note.task.team_lead_approval_status == "APPROVED" %}
+              <span class="pill" style="background:var(--success-bg); color:var(--success);">You approved this</span>
+            {% elif note.task.team_lead_approval_status == "REJECTED" %}
+              <span class="pill" style="background:var(--danger-bg); color:var(--danger);">You rejected this</span>
+            {% endif %}
+          {% endif %}
         </div>
         <div class="person-role">{{ note.created_at|date:"d M Y, g:i A" }}</div>
       </div>
       <div class="roster-actions">
         {% if not note.is_read %}<span class="pill">Unread</span>{% endif %}
+        {% if note.verb == "APPROVAL_REQUESTED" and note.task.team_lead_approval_status != "NOT_REQUIRED" %}
+          {% if note.task.team_lead_approval_status != "APPROVED" %}
+            <form method="post" action="{% url 'task_team_lead_decision' note.task_id 'approve' %}" style="display:inline;">
+              {% csrf_token %}
+              <input type="hidden" name="next" value="{% url 'notifications' %}">
+              <button type="submit" class="btn-primary">
+                {% if note.task.team_lead_approval_status == "REJECTED" %}Approve instead{% else %}Approve{% endif %}
+              </button>
+            </form>
+          {% endif %}
+          {% if note.task.team_lead_approval_status != "REJECTED" %}
+            <form method="post" action="{% url 'task_team_lead_decision' note.task_id 'reject' %}" style="display:inline;">
+              {% csrf_token %}
+              <input type="hidden" name="next" value="{% url 'notifications' %}">
+              <button type="submit" class="btn btn-ghost">
+                {% if note.task.team_lead_approval_status == "APPROVED" %}Reject instead{% else %}Reject{% endif %}
+              </button>
+            </form>
+          {% endif %}
+        {% endif %}
         {% if note.task_id %}
           <form method="post" action="{% url 'notification_mark_read' note.id %}">
             {% csrf_token %}

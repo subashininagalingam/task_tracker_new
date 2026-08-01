@@ -15,6 +15,13 @@
         priority</span>
       <span class="pill status-pill status-pill-{{ task.status|lower }}">{{ task.get_status_display }}</span>
       {% if is_overdue %}<span class="pill status-pill status-pill-blocked">Overdue</span>{% endif %}
+      {% if task.team_lead_approval_status == "PENDING" %}
+        <span class="pill status-pill status-pill-blocked" title="Cross-team assignment awaiting the target team's lead">Pending Team Lead Approval</span>
+      {% elif task.team_lead_approval_status == "APPROVED" %}
+        <span class="pill" style="background:var(--success-bg); color:var(--success);" title="Cross-team assignment approved by the target team's lead">Team Lead Approved</span>
+      {% elif task.team_lead_approval_status == "REJECTED" %}
+        <span class="pill status-pill status-pill-blocked">Team Lead Rejected</span>
+      {% endif %}
       <span>Team: {{ task.team.name|default:"No team" }}</span>
       {% if task.due_date %}<span>Due {{ task.due_date|date:"d M Y" }}{% if task.due_time %}, {{ task.due_time|time:"g:i A" }}{% endif %}</span>{% endif %}
     </div>
@@ -42,6 +49,46 @@
   </div>
 </div>
 
+{% if can_review_approval %}
+  <div class="card card-pad" style="margin-bottom:20px; border-left:4px solid var(--warning);">
+    <h4 style="margin-top:0;">Cross-Team Approval</h4>
+    <p style="color:var(--text-500); font-size:13.5px; margin:0 0 12px;">
+      This task was assigned across teams.
+      Current status:
+      {% if task.team_lead_approval_status == "PENDING" %}
+        <strong style="color:var(--warning);">Pending</strong>
+      {% elif task.team_lead_approval_status == "APPROVED" %}
+        <strong style="color:var(--success);">Approved</strong>
+        by {{ task.team_lead_decided_by.get_full_name|default:task.team_lead_decided_by.username }}
+        on {{ task.team_lead_decided_at|date:"d M Y, g:i A" }}
+      {% elif task.team_lead_approval_status == "REJECTED" %}
+        <strong style="color:var(--danger);">Rejected</strong>
+        by {{ task.team_lead_decided_by.get_full_name|default:task.team_lead_decided_by.username }}
+        on {{ task.team_lead_decided_at|date:"d M Y, g:i A" }} — the task was cancelled.
+      {% endif %}
+    </p>
+    <div style="display:flex; gap:10px;">
+      {% if task.team_lead_approval_status != "APPROVED" %}
+        <form method="post" action="{% url 'task_team_lead_decision' task.id 'approve' %}">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{% url 'task_detail' task.id %}">
+          <button type="submit" class="btn btn-primary">
+            {% if task.team_lead_approval_status == "REJECTED" %}Approve instead (reopen task){% else %}Approve{% endif %}
+          </button>
+        </form>
+      {% endif %}
+      {% if task.team_lead_approval_status != "REJECTED" %}
+        <form method="post" action="{% url 'task_team_lead_decision' task.id 'reject' %}">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{% url 'task_detail' task.id %}">
+          <button type="submit" class="btn btn-ghost">
+            {% if task.team_lead_approval_status == "APPROVED" %}Reject instead (cancel task){% else %}Reject{% endif %}
+          </button>
+        </form>
+      {% endif %}
+    </div>
+  </div>
+{% endif %}
 
 <div class="card card-pad" style="margin-bottom:20px;">
   <div class="progress-row" style="margin-bottom:10px;">

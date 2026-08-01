@@ -28,6 +28,7 @@ from apps.accounts.permissions import (
     has_full_access,
     is_employee_tier,
 )
+from .models import TaskStatus
 
 
 def can_view_task(user, task):
@@ -63,8 +64,15 @@ def can_update_status_progress(user, task):
     - Employee/Intern: own tasks only
     - HR: own tasks only
     - Others with edit permission: as per RBAC
+
+    A Cancelled task (Team Lead rejected the cross-team assignment) is
+    frozen for the assignee/HR self-service path — they can no longer touch
+    status or progress on it. Leads/managers with full edit rights can still
+    act on it (e.g. to reassign or clean it up).
     """
-    
+    if task.status == TaskStatus.CANCELLED and not can_edit_task_fields(user, task):
+        return False
+
     # Employees and Interns can update only their own tasks
     if is_employee_tier(user):
         return task.assigned_to_id == user.id

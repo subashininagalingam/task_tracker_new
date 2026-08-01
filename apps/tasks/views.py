@@ -11,6 +11,7 @@ from django.forms import formset_factory
 from django.http import HttpResponse, HttpResponseForbidden, JsonResponse
 from django.shortcuts import render, redirect, get_object_or_404
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 
 from django.conf import settings
 from django.views.decorators.http import require_GET, require_POST
@@ -21,9 +22,14 @@ from apps.accounts.models import Designation, Role
 from apps.accounts.permissions import (
     get_assignable_employees, can_assign_to, get_roster_scope_message,
     get_visible_tasks_queryset, is_employee_tier,
+    get_team_lead_reviewers, can_review_team_lead_approval,
+    can_view_my_team, get_my_team_queryset, get_my_team_scope_message,
 )
 from .forms import TaskAttachmentForm, TaskCommentForm, TaskEditForm, TaskRowForm, TaskStatusProgressForm
-from .models import PushSubscription, Task, TaskActivity, TaskNotification, TaskPriority, TaskStatus, TaskAttachment
+from .models import (
+    PushSubscription, Task, TaskActivity, TaskNotification, TaskPriority, TaskStatus, TaskAttachment,
+    TeamLeadApprovalStatus,
+)
 from .permissions import (
     can_comment_or_attach, can_delete_attachment, can_edit_task_fields,
     can_update_status_progress, can_view_task,
@@ -233,6 +239,41 @@ def task_assign_list(request):
 
 
 @login_required
+def my_team(request):
+    if not can_view_my_team(request.user):
+        raise PermissionDenied("You don't have permission to view a team roster.")
+
+    members = get_my_team_queryset(request.user, User).select_related("team")
+
+    query = request.GET.get("q", "").strip()
+    if query:
+        members = members.filter(
+            Q(first_name__icontains=query)
+            | Q(last_name__icontains=query)
+            | Q(username__icontains=query)
+        )
+
+    members = members.annotate(
+        open_count=Count(
+            "assigned_tasks",
+            filter=Q(assigned_tasks__status__in=[TaskStatus.PENDING, TaskStatus.BLOCKED, TaskStatus.IN_PROGRESS]),
+        )
+    ).order_by("first_name", "last_name")
+
+    paginator = Paginator(members, PAGE_SIZE)
+    page_obj = paginator.get_page(request.GET.get("page"))
+
+    context = {
+        "members": page_obj,
+        "page_obj": page_obj,
+        "paginator": paginator,
+        "query": query,
+        "scope_message": get_my_team_scope_message(request.user),
+    }
+    return render(request, "tasks/my_team.html", context)
+
+
+@login_required
 def task_assign_form(request, employee_id):
     employee = get_object_or_404(User, pk=employee_id)
 
@@ -243,6 +284,13 @@ def task_assign_form(request, employee_id):
         formset = TaskRowFormSet(request.POST, request.FILES, prefix="tasks")
         reporting_to_id = request.POST.get("reporting_to") or None
 
+        # Cross-team detection is automatic — no self-declared checkbox. If
+        # the employee isn't on the assigner's own team, every task created
+        # here is flagged PENDING and the target team's lead is notified to
+        # Approve/Reject it from their Notifications page. The task is still
+        # created and visible to the assignee right away.
+        requires_team_lead_approval = employee.team_id != request.user.team_id
+
         # Snapshot *before* creating anything below — today's other tasks for
         # this employee that still have a due date and aren't done yet. If any
         # of the tasks being assigned now turns out to be HIGH/URGENT, these
@@ -252,7 +300,7 @@ def task_assign_form(request, employee_id):
                 assigned_to=employee,
                 created_at__date=timezone.localdate(),
                 due_date__isnull=False,
-            ).exclude(status=TaskStatus.COMPLETED)
+            ).exclude(status__in=[TaskStatus.COMPLETED, TaskStatus.CANCELLED])
             .exclude(priority__in=[TaskPriority.HIGH, TaskPriority.URGENT])
         )
 
@@ -264,8 +312,8 @@ def task_assign_form(request, employee_id):
                 if not data or data.get("_skip") or data.get("DELETE"):
                     continue
                 task = Task.objects.create(
-                    title=data["task"][:200],
-                    description=data["task"],
+                    title=data["task_title"][:200],
+                    description=data.get("task_description") or "",
                     priority=data.get("priority") or "MEDIUM",
                     due_date=data.get("due_date"),
                     due_time=data.get("due_time"),
@@ -273,8 +321,15 @@ def task_assign_form(request, employee_id):
                     assigned_to=employee,
                     reporting_to_id=reporting_to_id,
                     created_by=request.user,
+                    team_lead_approval_status=(
+                        TeamLeadApprovalStatus.PENDING if requires_team_lead_approval
+                        else TeamLeadApprovalStatus.NOT_REQUIRED
+                    ),
                 )
                 TaskActivity.objects.create(task=task, actor=request.user, verb="CREATED")
+
+                if requires_team_lead_approval:
+                    TaskActivity.objects.create(task=task, actor=request.user, verb="APPROVAL_REQUESTED")
 
                 if task.priority in (TaskPriority.HIGH, TaskPriority.URGENT):
                     urgent_task_added = True
@@ -306,10 +361,17 @@ def task_assign_form(request, employee_id):
                     )
 
             if created:
-                messages.success(
-                    request,
-                    f"{created} task(s) assigned to {employee.get_full_name() or employee.username}.",
-                )
+                if requires_team_lead_approval:
+                    messages.success(
+                        request,
+                        f"{created} task(s) assigned to {employee.get_full_name() or employee.username}. "
+                        "This is a cross-team assignment — the target team's lead has been notified for approval.",
+                    )
+                else:
+                    messages.success(
+                        request,
+                        f"{created} task(s) assigned to {employee.get_full_name() or employee.username}.",
+                    )
             else:
                 messages.warning(request, "No tasks were added — every row was empty.")
             return redirect("task_assign_list")
@@ -470,11 +532,19 @@ def update_task_status(request, task_id):
         raise PermissionDenied("You can only update the status of your own tasks.")
 
     if request.method == "POST":
-         # Prevent changing status after completion
+         # Prevent changing status once completed or cancelled
         if task.status == TaskStatus.COMPLETED:
             messages.error(request, "Completed tasks cannot be modified.")
             return redirect("my_tasks")
+        if task.status == TaskStatus.CANCELLED:
+            messages.error(request, "This task was cancelled — the Team Lead rejected the cross-team assignment.")
+            return redirect("my_tasks")
         new_status = request.POST.get("status")
+        if new_status == TaskStatus.CANCELLED:
+            # Cancelling is never a self-service action — it only happens
+            # through the Team Lead reject decision.
+            messages.error(request, "You can't cancel a task yourself.")
+            return redirect("my_tasks")
         if new_status in TaskStatus.values:
             task.status = new_status
             task.save()
@@ -514,6 +584,9 @@ def task_detail(request, task_id):
 
             if task.status == TaskStatus.COMPLETED:
                 messages.error(request, "Completed tasks cannot be modified.")
+                return redirect("task_detail", task_id=task.id)
+            if task.status == TaskStatus.CANCELLED:
+                messages.error(request, "This task was cancelled — the Team Lead rejected the cross-team assignment.")
                 return redirect("task_detail", task_id=task.id)
     
             status_form = TaskStatusProgressForm(request.POST, instance=task)
@@ -684,6 +757,79 @@ def task_delete_attachment(request, task_id, attachment_id):
         messages.success(request, "Attachment removed.")
 
     return redirect("task_detail", task_id=task.id)
+
+
+@login_required
+@require_POST
+def task_team_lead_decision(request, task_id, decision):
+    """The target team's lead (or Admin/Manager) approves or rejects a
+    cross-team assignment — reached via the Approve/Reject buttons on their
+    Notifications page (first decision) or the Cross-Team Approval panel on
+    the task detail page (to reconsider an earlier decision)."""
+    task = get_object_or_404(Task, pk=task_id)
+
+    if not can_review_team_lead_approval(request.user, task):
+        raise PermissionDenied("You're not authorized to decide on this cross-team assignment.")
+
+    if task.team_lead_approval_status == TeamLeadApprovalStatus.NOT_REQUIRED:
+        messages.info(request, "This task doesn't need Team Lead approval.")
+        return redirect(request.POST.get("next") or "notifications")
+
+    if decision == "approve":
+        if task.team_lead_approval_status == TeamLeadApprovalStatus.APPROVED:
+            messages.info(request, f'"{task.title}" is already approved.')
+            return redirect(request.POST.get("next") or "notifications")
+
+        task.team_lead_approval_status = TeamLeadApprovalStatus.APPROVED
+        # Reopen it if an earlier rejection had cancelled it — restore
+        # whatever status it actually had right before cancellation instead
+        # of blindly resetting to PENDING (it may have already been
+        # IN_PROGRESS, BLOCKED, etc.).
+        was_reinstated = task.status == TaskStatus.CANCELLED
+        if was_reinstated:
+            task.status = task.pre_cancel_status or TaskStatus.PENDING
+            task.pre_cancel_status = ""
+        verb = "APPROVAL_GRANTED"
+        messages.success(
+            request,
+            f'Approved: "{task.title}" for {task.assigned_to.get_full_name() or task.assigned_to.username}.',
+        )
+    elif decision == "reject":
+        if task.team_lead_approval_status == TeamLeadApprovalStatus.REJECTED:
+            messages.info(request, f'"{task.title}" is already rejected.')
+            return redirect(request.POST.get("next") or "notifications")
+
+        task.pre_cancel_status = task.status
+        task.team_lead_approval_status = TeamLeadApprovalStatus.REJECTED
+        task.status = TaskStatus.CANCELLED
+        was_reinstated = False
+        verb = "APPROVAL_REJECTED"
+        messages.warning(
+            request,
+            f'Rejected the cross-team assignment "{task.title}" — the task has been cancelled.',
+        )
+    else:
+        return HttpResponseForbidden("Unknown decision.")
+
+    task.team_lead_decided_by = request.user
+    task.team_lead_decided_at = timezone.now()
+    task.save(update_fields=[
+        "team_lead_approval_status", "team_lead_decided_by", "team_lead_decided_at",
+        "status", "pre_cancel_status",
+    ])
+
+    TaskActivity.objects.create(task=task, actor=request.user, verb=verb)
+    if decision == "reject":
+        TaskActivity.objects.create(task=task, actor=request.user, verb="CANCELLED")
+    elif decision == "approve" and was_reinstated:
+        TaskActivity.objects.create(
+            task=task, actor=request.user, verb=task.status, detail="Reinstated after Team Lead approval",
+        )
+
+    next_url = request.POST.get("next")
+    if next_url and url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}):
+        return redirect(next_url)
+    return redirect("notifications")
 
 
 @login_required

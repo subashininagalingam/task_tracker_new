@@ -29,6 +29,7 @@ INSTALLED_APPS = [
 
     'rest_framework',
     'rest_framework_simplejwt',
+    'django_ckeditor_5',
     'apps.accounts',
     'apps.tasks',
 ]
@@ -215,3 +216,40 @@ VAPID_PRIVATE_KEY = config(
     default="0MbiJrnTYK66LysUjYeBzofPQKFDXtLErZ4w3zz1Jds",
 )
 VAPID_CLAIM_EMAIL = config("VAPID_CLAIM_EMAIL", default="admin@task-tracker.local")
+
+
+# --- CKEDITOR 5 CONFIGURATION ---
+
+CKEDITOR_5_FILE_STORAGE = "django.core.files.storage.FileSystemStorage"  # image upload storage
+
+CKEDITOR_5_CONFIGS = {
+    'default': {
+        'toolbar': ['heading', '|', 'bold', 'italic', 'link',
+                    'bulletedList', 'numberedList', 'blockQuote',
+                    'imageUpload', 'insertTable', 'undo', 'redo',
+                    'fontColor', 'fontSize', 'codeBlock'],
+    },
+    'extends': {
+        'blockToolbar': [
+            'paragraph', 'heading1', 'heading2', 'heading3',
+            '|', 'bulletedList', 'numberedList', '|', 'blockQuote',
+        ],
+        'toolbar': ['heading', '|', 'outdent', 'indent', '|',
+                    'bold', 'italic', 'link', 'underline', 'strikethrough',
+                    'code', 'subscript', 'superscript', 'highlight', '|',
+                    'codeBlock', 'sourceEditing', 'insertImage',
+                    'bulletedList', 'numberedList', 'todoList', '|',
+                    'blockQuote', 'imageUpload', '|',
+                    'fontSize', 'fontFamily', 'fontColor', 'fontBackgroundColor',
+                    'mediaEmbed', 'removeFormat', 'insertTable'],
+        'image': {
+            'toolbar': ['imageTextAlternative', '|', 'imageStyle:alignLeft',
+                        'imageStyle:alignRight', 'imageStyle:alignCenter', 'imageStyle:side'],
+            'styles': ['full', 'side', 'alignLeft', 'alignRight', 'alignCenter'],
+        },
+        'table': {
+            'contentToolbar': ['tableColumn', 'tableRow', 'mergeTableCells',
+                                'tableProperties', 'tableCellProperties'],
+        },
+    }
+}

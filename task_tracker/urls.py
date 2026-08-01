@@ -33,6 +33,10 @@ urlpatterns = [
     # JWT auth for the REST API: POST username/password -> get access & refresh tokens
     path("api/token/", TokenObtainPairView.as_view(), name="token_obtain_pair"),
     path("api/token/refresh/", TokenRefreshView.as_view(), name="token_refresh"),
+
+    # CKEditor 5 rich-text editor (used for task comments)
+    path("ckeditor5/", include('django_ckeditor_5.urls')),
+
     path("api/", include("apps.tasks.api_urls")),
 
     # Server-rendered pages (dashboard, task assign roster & form)

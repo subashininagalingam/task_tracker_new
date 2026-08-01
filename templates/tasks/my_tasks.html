@@ -19,6 +19,13 @@
           <span class="priority-pill priority-pill-{{ task.priority|lower }}">{{ task.get_priority_display }}</span>
           {% if task.due_date %}&middot; Due {{ task.due_date|date:"d M Y" }}, {{ task.due_time|time:"g:i A" }}{% endif %}
           {% if task.is_overdue %}&middot; <span style="color:#b91c1c; font-weight:600;">Overdue</span>{% endif %}
+          {% if task.team_lead_approval_status == "PENDING" %}
+            &middot; <span class="pill" style="background:var(--warning-bg); color:var(--warning);">Pending Team Lead Approval</span>
+          {% elif task.team_lead_approval_status == "APPROVED" %}
+            &middot; <span class="pill" style="background:var(--success-bg); color:var(--success);">Team Lead Approved</span>
+          {% elif task.status == "CANCELLED" %}
+            &middot; <span class="pill status-pill status-pill-cancelled" title="Team Lead rejected the cross-team assignment">Cancelled</span>
+          {% endif %}
         </div>
         <div class="task-detail-meta">
           <span><strong>Reporting to:</strong> {% if task.reporting_to %}{{ task.reporting_to.get_full_name|default:task.reporting_to.username }}{% else %}&mdash;{% endif %}</span>
@@ -29,7 +36,12 @@
           <div class="progress-label">{{ task.progress }}%</div>
         </div>
       </div>
-    
+
+      {% if task.status == "CANCELLED" %}
+        <div class="status-toggle">
+          <span class="status-note" style="margin:0;">This task was cancelled and can no longer be updated.</span>
+        </div>
+      {% else %}
       <form method="post" action="{% url 'update_task_status' task.id %}" class="status-toggle">
         {% csrf_token %}
         <button type="submit" name="status" value="COMPLETED"
@@ -40,7 +52,8 @@
         <button type="submit" name="status" value="BLOCKED" class="status-btn {% if task.status == 'BLOCKED' %}active status-blocked{% endif %}" {% if task.status == 'COMPLETED' %}disabled{% endif %}>Blocked</button>
         <button type="submit" name="status" value="IN_PROGRESS" class="status-btn {% if task.status == 'IN_PROGRESS' %}active status-progress{% endif %}" {% if task.status == 'COMPLETED' %}disabled{% endif %}>In Progress</button>
       </form>
-      
+      {% endif %}
+
     </div>
   {% empty %}
     <div class="card card-pad">

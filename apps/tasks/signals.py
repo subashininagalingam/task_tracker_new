@@ -19,6 +19,13 @@ from .models import TaskActivity, TaskNotification
 
 logger = logging.getLogger(__name__)
 
+
+from django.contrib.auth import get_user_model
+
+from apps.accounts.permissions import DESIGNATION_DEPARTMENT_MAP, get_team_lead_reviewers
+
+User = get_user_model()
+
 # Status changes: the people managing the task should hear about it.
 STATUS_VERBS = {"PENDING", "IN_PROGRESS", "BLOCKED", "COMPLETED"}
 
@@ -28,14 +35,49 @@ ASSIGNEE_NOTIFY_VERBS = {"CREATED", "REASSIGNED", "PRIORITY_CHANGED", "DUE_DATE_
 # Collaborative events: everyone with a stake in the task should hear about it.
 PARTICIPANT_VERBS = {"COMMENTED", "ATTACHMENT_ADDED", "ATTACHMENT_REMOVED", "PROGRESS_UPDATED"}
 
+# Cross-team approval workflow: these are targeted, not broadcast — only the
+# specific people who need to act (or who asked for the task) get them.
+APPROVAL_REQUEST_VERBS = {"APPROVAL_REQUESTED"}
+APPROVAL_DECISION_VERBS = {"APPROVAL_GRANTED", "APPROVAL_REJECTED"}
 
-from django.contrib.auth import get_user_model
 
-User = get_user_model()
+def _department_leads_for(task):
+    """Users whose designation maps (via DESIGNATION_DEPARTMENT_MAP) to this
+    task's department — e.g. every Technical Lead for a Development-team
+    task, every Testing Lead for a Testing-team task, and so on. These leads
+    have full read/assign visibility over their entire department (see
+    accounts/permissions.py), so — just like Admin and Manager — they should
+    hear about every task in it, not only the ones they personally assigned.
+    """
+    if not task.team_id:
+        return User.objects.none()
+
+    designations = [
+        designation for designation, department in DESIGNATION_DEPARTMENT_MAP.items()
+        if department == task.team.department
+    ]
+    if not designations:
+        return User.objects.none()
+
+    return User.objects.filter(designation__in=designations, is_active=True)
+
 
 def _recipients_for(activity):
     task = activity.task
     recipients = set()
+
+    if activity.verb in APPROVAL_REQUEST_VERBS:
+        # Cross-team assignment: only the target team's reviewer(s) need to
+        # act — not broadcast to everyone the way a normal update is.
+        recipients.update(get_team_lead_reviewers(task.team))
+        recipients.discard(activity.actor)
+        return recipients
+
+    if activity.verb in APPROVAL_DECISION_VERBS:
+        # Let whoever made the assignment (and the assignee) know the outcome.
+        recipients.update(filter(None, [task.created_by, task.assigned_to]))
+        recipients.discard(activity.actor)
+        return recipients
 
     if activity.verb in STATUS_VERBS:
         recipients.update(filter(None, [task.created_by, task.reporting_to]))
@@ -54,6 +96,7 @@ def _recipients_for(activity):
     recipients.update(
         User.objects.filter(designation="MANAGER", is_active=True)
     )
+    recipients.update(_department_leads_for(task))
     recipients.discard(activity.actor)
 
     return recipients
