@@ -164,6 +164,11 @@ EMAIL_HOST_PASSWORD = config("EMAIL_HOST_PASSWORD", default="")
 EMAIL_USE_TLS = config("EMAIL_USE_TLS", default=True, cast=bool)
 DEFAULT_FROM_EMAIL = config("DEFAULT_FROM_EMAIL", default="noreply@task-tracker.local")
 
+# Used to build absolute "View task" links inside task-created /
+# task-completed emails (apps/tasks/emails.py). Set to your real deployed
+# URL (e.g. https://your-app.onrender.com) in production.
+SITE_URL = config("SITE_URL", default="http://127.0.0.1:8000")
+
 # --- PRODUCTION-ONLY SECURITY HARDENING ---
 # These only switch on when DEBUG=False (i.e. in a real deployment), so local
 # development over plain http:// keeps working without extra setup.

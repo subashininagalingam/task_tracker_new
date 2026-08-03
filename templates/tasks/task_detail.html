@@ -97,7 +97,7 @@
     </div>
     <div class="progress-label">{{ task.progress }}%</div>
   </div>
-  {% if task.description %}<div class="task-detail-desc">{{ task.description }}</div>{% endif %}
+  {% if task.description %}<div class="task-detail-desc">{{ task.description|safe }}</div>{% endif %}
 </div>
 
 <div class="task-detail-grid">

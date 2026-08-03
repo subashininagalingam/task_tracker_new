@@ -326,14 +326,6 @@ def task_assign_form(request, employee_id):
                         else TeamLeadApprovalStatus.NOT_REQUIRED
                     ),
                 )
-                TaskActivity.objects.create(task=task, actor=request.user, verb="CREATED")
-
-                if requires_team_lead_approval:
-                    TaskActivity.objects.create(task=task, actor=request.user, verb="APPROVAL_REQUESTED")
-
-                if task.priority in (TaskPriority.HIGH, TaskPriority.URGENT):
-                    urgent_task_added = True
-
                 uploaded_file = data.get("attachment")
                 if uploaded_file:
                     TaskAttachment.objects.create(
@@ -343,6 +335,16 @@ def task_assign_form(request, employee_id):
                         size=uploaded_file.size,
                         uploaded_by=request.user,
                     )
+
+                TaskActivity.objects.create(task=task, actor=request.user, verb="CREATED")
+
+                if requires_team_lead_approval:
+                    TaskActivity.objects.create(task=task, actor=request.user, verb="APPROVAL_REQUESTED")
+
+                if task.priority in (TaskPriority.HIGH, TaskPriority.URGENT):
+                    urgent_task_added = True
+
+                if uploaded_file:
                     TaskActivity.objects.create(
                         task=task, actor=request.user, verb="ATTACHMENT_ADDED", detail=uploaded_file.name,
                     )

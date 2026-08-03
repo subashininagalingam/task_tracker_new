@@ -15,6 +15,7 @@ from django.urls import reverse
 
 from pywebpush import WebPushException, webpush
 
+from .emails import send_task_completed_email, send_task_created_email
 from .models import TaskActivity, TaskNotification
 
 logger = logging.getLogger(__name__)
@@ -158,3 +159,13 @@ def create_notifications_for_activity(sender, instance, created, **kwargs):
     if instance.verb == "CREATED" and instance.task_id:
         for recipient in recipients:
             _send_push_for_new_task(recipient, instance.task, message)
+        try:
+            send_task_created_email(instance.task)
+        except Exception:
+            logger.exception("Failed to send task-created email for task %s", instance.task_id)
+
+    elif instance.verb == "COMPLETED" and instance.task_id:
+        try:
+            send_task_completed_email(instance.task)
+        except Exception:
+            logger.exception("Failed to send task-completed email for task %s", instance.task_id)
