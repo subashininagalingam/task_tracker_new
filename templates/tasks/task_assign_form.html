@@ -74,17 +74,6 @@
       <button type="button" id="add-row-btn" class="link-btn">+ Add another task</button>
     </div>
 
-    {% if employee.team_id != request.user.team_id %}
-      <div class="atf-cross-team" id="crossTeamBox">
-        <span class="atf-checkbox-title">Cross-Team Assignment</span>
-        <span class="atf-checkbox-sub">
-          {{ employee.get_full_name|default:employee.username }} is in
-          {{ employee.team.name|default:"a different team" }}, outside your team{% if request.user.team %} ({{ request.user.team.name }}){% endif %}.
-          This task will be created right away and flagged <strong>Pending Team Lead Approval</strong> — {{ employee.team.name|default:"their" }}'s Team Lead will get a notification to Approve or Reject it.
-        </span>
-      </div>
-    {% endif %}
-
     <div class="atf-block">
       <div class="atf-block-label">Routing</div>
       <div class="form-grid">
@@ -101,6 +90,13 @@
           <label for="assignedBy">Assigned by</label>
           <input type="text" id="assignedBy" value="{{ request.user.get_full_name|default:request.user.username }} — {{ request.user.get_designation_display|default:request.user.get_role_display }}" readonly>
         </div>
+        {% if show_team_lead_checkbox %}
+        <div class="field">
+          <label style="display:flex; align-items:center; gap:6px; font-weight:500;">
+            <input type="checkbox" name="team_lead_approved" checked> Team Lead Approved
+          </label>
+        </div>
+        {% endif %}
       </div>
     </div>
 

@@ -280,16 +280,26 @@ def task_assign_form(request, employee_id):
     if not can_assign_to(request.user, employee):
         raise PermissionDenied("You don't have permission to assign tasks to this employee.")
 
+    # "Team Lead Approved" checkbox is only relevant for a cross-team
+    # assignment — if the assigner and the employee are already on the same
+    # team, there's nobody else who needs to sign off, so hide it and never
+    # let the task be marked as approved.
+    is_same_team = (
+        request.user.team_id is not None
+        and employee.team_id == request.user.team_id
+    )
+
     if request.method == "POST":
         formset = TaskRowFormSet(request.POST, request.FILES, prefix="tasks")
         reporting_to_id = request.POST.get("reporting_to") or None
 
-        # Cross-team detection is automatic — no self-declared checkbox. If
-        # the employee isn't on the assigner's own team, every task created
-        # here is flagged PENDING and the target team's lead is notified to
-        # Approve/Reject it from their Notifications page. The task is still
-        # created and visible to the assignee right away.
-        requires_team_lead_approval = employee.team_id != request.user.team_id
+        # Team Lead approval is a single checkbox for the whole submission —
+        # applies to every task row created here, not per-row. Same-team
+        # assignments never need it, regardless of what (if anything) got
+        # POSTed for the field.
+        team_lead_approved = (
+            not is_same_team and request.POST.get("team_lead_approved") == "on"
+        )
 
         # Snapshot *before* creating anything below — today's other tasks for
         # this employee that still have a due date and aren't done yet. If any
@@ -322,7 +332,7 @@ def task_assign_form(request, employee_id):
                     reporting_to_id=reporting_to_id,
                     created_by=request.user,
                     team_lead_approval_status=(
-                        TeamLeadApprovalStatus.PENDING if requires_team_lead_approval
+                        TeamLeadApprovalStatus.APPROVED if team_lead_approved
                         else TeamLeadApprovalStatus.NOT_REQUIRED
                     ),
                 )
@@ -338,8 +348,17 @@ def task_assign_form(request, employee_id):
 
                 TaskActivity.objects.create(task=task, actor=request.user, verb="CREATED")
 
-                if requires_team_lead_approval:
-                    TaskActivity.objects.create(task=task, actor=request.user, verb="APPROVAL_REQUESTED")
+                if team_lead_approved:
+                    # Pre-approved via the "Team Lead Approved" checkbox —
+                    # record who signed off on the team lead's behalf and
+                    # tell that team's lead(s) about it, instead of leaving
+                    # them to notice it only via the generic CREATED feed.
+                    task.team_lead_decided_by = request.user
+                    task.team_lead_decided_at = timezone.now()
+                    task.save(update_fields=["team_lead_decided_by", "team_lead_decided_at"])
+                    TaskActivity.objects.create(
+                        task=task, actor=request.user, verb="APPROVAL_PRE_GRANTED",
+                    )
 
                 if task.priority in (TaskPriority.HIGH, TaskPriority.URGENT):
                     urgent_task_added = True
@@ -363,17 +382,10 @@ def task_assign_form(request, employee_id):
                     )
 
             if created:
-                if requires_team_lead_approval:
-                    messages.success(
-                        request,
-                        f"{created} task(s) assigned to {employee.get_full_name() or employee.username}. "
-                        "This is a cross-team assignment — the target team's lead has been notified for approval.",
-                    )
-                else:
-                    messages.success(
-                        request,
-                        f"{created} task(s) assigned to {employee.get_full_name() or employee.username}.",
-                    )
+                messages.success(
+                    request,
+                    f"{created} task(s) assigned to {employee.get_full_name() or employee.username}.",
+                )
             else:
                 messages.warning(request, "No tasks were added — every row was empty.")
             return redirect("task_assign_list")
@@ -413,6 +425,7 @@ def task_assign_form(request, employee_id):
         "employee": employee,
         "formset": formset,
         "reporting_to_choices": reporting_to_choices,
+        "show_team_lead_checkbox": not is_same_team,
     }
     return render(request, "tasks/task_assign_form.html", context)
 
@@ -444,14 +457,20 @@ def _filtered_visible_tasks(request):
     if priority_filter in TaskPriority.values:
         tasks = tasks.filter(priority=priority_filter)
 
-    return tasks.order_by("due_date", "due_time"), query, status_filter, priority_filter
+    assigned_to_id = request.GET.get("assigned_to", "")
+    assigned_to_user = None
+    if assigned_to_id.isdigit():
+        tasks = tasks.filter(assigned_to_id=assigned_to_id)
+        assigned_to_user = User.objects.filter(pk=assigned_to_id).first()
+
+    return tasks.order_by("-created_at", "-id"), query, status_filter, priority_filter, assigned_to_user
 
 
 @login_required
 def view_tasks(request):
     """Read-only, task-level list — for HR (view-only, no roster access) and
     anyone else who wants to see tasks directly rather than via the roster."""
-    tasks, query, status_filter, priority_filter = _filtered_visible_tasks(request)
+    tasks, query, status_filter, priority_filter, assigned_to_user = _filtered_visible_tasks(request)
 
     paginator = Paginator(tasks, PAGE_SIZE)
     page_obj = paginator.get_page(request.GET.get("page"))
@@ -465,6 +484,7 @@ def view_tasks(request):
         "query": query,
         "status_filter": status_filter,
         "priority_filter": priority_filter,
+        "assigned_to_user": assigned_to_user,
         "status_choices": TaskStatus.choices,
         "priority_choices": TaskPriority.choices,
     }
@@ -478,7 +498,7 @@ def my_tasks(request):
     tasks = (
         Task.objects.filter(assigned_to=request.user)
         .select_related("created_by", "team")
-        .order_by("due_date", "due_time")
+        .order_by("-created_at", "-id")
     )
     tasks = _attach_overdue_flag(tasks)
     return render(request, "tasks/my_tasks.html", {"tasks": tasks})
@@ -488,7 +508,7 @@ def my_tasks(request):
 def export_tasks_csv(request):
     """Downloads the current user's visible tasks (honouring the same search,
     status, and priority filters as the View tasks page) as a CSV file."""
-    tasks, _, _, _ = _filtered_visible_tasks(request)
+    tasks, _, _, _, _ = _filtered_visible_tasks(request)
     tasks = _attach_overdue_flag(tasks)
 
     response = HttpResponse(content_type="text/csv")
@@ -836,7 +856,7 @@ def task_team_lead_decision(request, task_id, decision):
 
 @login_required
 def notifications_list(request):
-    notifications = request.user.task_notifications.select_related("task")
+    notifications = request.user.task_notifications.select_related("task", "task__assigned_to")
     paginator = Paginator(notifications, PAGE_SIZE)
     page_obj = paginator.get_page(request.GET.get("page"))
     return render(request, "tasks/notifications.html", {
@@ -910,10 +930,17 @@ def notifications_poll(request):
 
     qs = (
         request.user.task_notifications
-        .select_related("task")
+        .select_related("task", "task__assigned_to")
         .filter(id__gt=since_id)
         .order_by("id")[:20]
     )
+
+    def _assigned_to_name(notification):
+        task = notification.task
+        # Redundant to tell someone a task is "assigned to" themselves.
+        if not task or not task.assigned_to_id or task.assigned_to_id == request.user.id:
+            return None
+        return task.assigned_to.get_full_name() or task.assigned_to.username
 
     notifications = [
         {
@@ -922,6 +949,7 @@ def notifications_poll(request):
             "message": n.message,
             "task_id": n.task_id,
             "priority": n.task.priority if n.task_id else None,
+            "assigned_to": _assigned_to_name(n),
         }
         for n in qs
     ]

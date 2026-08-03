@@ -180,6 +180,7 @@ class TaskActivity(models.Model):
             ("APPROVAL_REQUESTED", "Team lead approval requested"),
             ("APPROVAL_GRANTED", "Team lead approval granted"),
             ("APPROVAL_REJECTED", "Team lead approval rejected"),
+            ("APPROVAL_PRE_GRANTED", "Team lead approval granted at assignment"),
         ]
     )
 
@@ -222,6 +223,7 @@ class TaskActivity(models.Model):
             "APPROVAL_REQUESTED": f'Approval requested for cross-team assignment: "{title}"',
             "APPROVAL_GRANTED": f'Approved cross-team assignment: "{title}"',
             "APPROVAL_REJECTED": f'Rejected cross-team assignment: "{title}"',
+            "APPROVAL_PRE_GRANTED": f'You approved this task — cross-team assigned task: "{title}"',
         }.get(self.verb, f'Updated "{title}"')
         if self.detail:
             return f"{base} ({self.detail})"

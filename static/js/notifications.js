@@ -49,8 +49,12 @@
     const priorityLabel = n.priority
       ? n.priority.charAt(0) + n.priority.slice(1).toLowerCase()
       : "";
+    let body = n.message;
+    if (n.assigned_to) body += ` — assigned to ${n.assigned_to}`;
+    if (priorityLabel) body += ` (Priority: ${priorityLabel})`;
+
     const notification = new Notification(title, {
-      body: n.message + (priorityLabel ? ` (Priority: ${priorityLabel})` : ""),
+      body: body,
       icon: "/static/image/logo.jpeg",
       tag: "task-" + n.id, // same task ku rendu notification varadhu
     });

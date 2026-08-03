@@ -60,38 +60,37 @@ def can_edit_task_fields(user, task):
 
 
 def can_update_status_progress(user, task):
-    """Status + progress updates:
-    - Employee/Intern: own tasks only
-    - HR: own tasks only
-    - Others with edit permission: as per RBAC
+    """Status + progress updates: the assignee only. Everyone else — Admin,
+    Manager, department/team Leads, HR — can still view the task, but the
+    "Update Status & Progress" panel is for the person the task is actually
+    assigned to; nobody else moves it along on their behalf.
 
     A Cancelled task (Team Lead rejected the cross-team assignment) is
-    frozen for the assignee/HR self-service path — they can no longer touch
-    status or progress on it. Leads/managers with full edit rights can still
-    act on it (e.g. to reassign or clean it up).
+    frozen even for the assignee — only someone with full edit rights
+    (e.g. a lead reassigning/cleaning it up) can still act on it then.
     """
-    if task.status == TaskStatus.CANCELLED and not can_edit_task_fields(user, task):
-        return False
+    if task.status == TaskStatus.CANCELLED:
+        return can_edit_task_fields(user, task)
 
-    # Employees and Interns can update only their own tasks
-    if is_employee_tier(user):
-        return task.assigned_to_id == user.id
-    
-    # HR can update only their own tasks
-    if (
-        user.role == Role.REPORTING_PERSON
-        and user.designation == Designation.HR
-    ):
-        return task.assigned_to_id == user.id
-    
-    return can_edit_task_fields(user, task)
+    return task.assigned_to_id == user.id
 
 
 def can_comment_or_attach(user, task):
-    """Comments and attachments: same population as status/progress updates
-    — the assignee, or anyone with full edit rights on the task. HR remains
-    read-only, consistent with the rest of the RBAC model."""
-    return can_update_status_progress(user, task)
+    """Comments and attachments: the assignee, or anyone with full edit
+    rights on the task. HR remains read-only, consistent with the rest of
+    the RBAC model. Deliberately broader than can_update_status_progress —
+    leads/managers can still discuss and attach files even though moving
+    the task's status is assignee-only."""
+    if task.status == TaskStatus.CANCELLED and not can_edit_task_fields(user, task):
+        return False
+
+    # Employees/Interns and HR: own tasks only
+    if is_employee_tier(user) or (
+        user.role == Role.REPORTING_PERSON and user.designation == Designation.HR
+    ):
+        return task.assigned_to_id == user.id
+
+    return can_edit_task_fields(user, task)
 
 
 def can_delete_attachment(user, attachment):

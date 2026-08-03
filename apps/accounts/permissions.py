@@ -176,7 +176,9 @@ def get_my_team_queryset(user, User):
     """Returns the queryset of team members visible to `user` on My Team.
 
     Admin (is_superuser) / Manager -> all Reporting persons.
-    Technical/Testing/Digital Marketing Lead -> everyone in that department.
+    Technical/Testing/Digital Marketing Lead -> everyone in that department
+                                                  (every team under it, not
+                                                  just their own).
     Team Lead (Developer)          -> members of their own team only.
     Everyone else                  -> nothing.
     """
@@ -188,6 +190,8 @@ def get_my_team_queryset(user, User):
     if user.role == Role.REPORTING_PERSON:
         department = DESIGNATION_DEPARTMENT_MAP.get(user.designation)
         if department:
+            return base.filter(team__department=department)
+        if user.designation == Designation.TEAM_LEAD_DEVELOPER:
             if not user.team_id:
                 return User.objects.none()
             return base.filter(team_id=user.team_id)

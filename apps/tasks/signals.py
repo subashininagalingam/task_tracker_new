@@ -41,6 +41,12 @@ PARTICIPANT_VERBS = {"COMMENTED", "ATTACHMENT_ADDED", "ATTACHMENT_REMOVED", "PRO
 APPROVAL_REQUEST_VERBS = {"APPROVAL_REQUESTED"}
 APPROVAL_DECISION_VERBS = {"APPROVAL_GRANTED", "APPROVAL_REJECTED"}
 
+# The assigner ticked "Team Lead Approved" while creating a cross-team task —
+# nothing is pending review, but the target team's lead should still know a
+# task landed on their team pre-approved on their behalf. Targeted at the
+# team lead(s) only, not broadcast like a normal CREATED notification.
+APPROVAL_PRE_GRANTED_VERBS = {"APPROVAL_PRE_GRANTED"}
+
 
 def _department_leads_for(task):
     """Users whose designation maps (via DESIGNATION_DEPARTMENT_MAP) to this
@@ -77,6 +83,14 @@ def _recipients_for(activity):
     if activity.verb in APPROVAL_DECISION_VERBS:
         # Let whoever made the assignment (and the assignee) know the outcome.
         recipients.update(filter(None, [task.created_by, task.assigned_to]))
+        recipients.discard(activity.actor)
+        return recipients
+
+    if activity.verb in APPROVAL_PRE_GRANTED_VERBS:
+        # Pre-approved by the assigner at creation time — only the target
+        # team's lead(s) need to hear about it, not the usual CREATED
+        # broadcast (department leads, managers, admins).
+        recipients.update(get_team_lead_reviewers(task.team))
         recipients.discard(activity.actor)
         return recipients
 

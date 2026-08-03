@@ -20,7 +20,7 @@
 
 <div class="roster-list">
   {% for member in members %}
-    <div class="roster-row">
+    <div class="roster-row roster-row-link" onclick="window.location='{% url 'view_tasks' %}?assigned_to={{ member.id }}'" style="cursor:pointer;">
       <div class="roster-person">
         {% if member.photo %}
         <img src="{{ member.photo.url }}" alt="{{ member.get_full_name }}" class="avatar-img">
@@ -39,7 +39,7 @@
       </div>
       <div class="roster-actions">
         <span class="pill">{{ member.open_count }} open</span>
-        <a href="{% url 'task_assign_form' member.id %}" class="btn-primary">Assign task</a>
+        <a href="{% url 'task_assign_form' member.id %}" class="btn-primary" onclick="event.stopPropagation();">Assign task</a>
       </div>
     </div>
   {% empty %}
