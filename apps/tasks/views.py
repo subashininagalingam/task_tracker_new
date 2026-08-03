@@ -281,24 +281,36 @@ def task_assign_form(request, employee_id):
         raise PermissionDenied("You don't have permission to assign tasks to this employee.")
 
     # "Team Lead Approved" checkbox is only relevant for a cross-team
-    # assignment — if the assigner and the employee are already on the same
-    # team, there's nobody else who needs to sign off, so hide it and never
-    # let the task be marked as approved.
+    # assignment made by a Team Lead — if the assigner and the employee are
+    # already on the same team, there's nobody else who needs to sign off.
+    # Admin, Manager, HR, and dept-scoped leads already have company-wide or
+    # department-wide assign authority, so this checkbox never applies to
+    # them regardless of team_id (which is often None for those roles and
+    # would otherwise make is_same_team falsely evaluate to False for them,
+    # incorrectly showing the checkbox).
     is_same_team = (
         request.user.team_id is not None
         and employee.team_id == request.user.team_id
     )
+    is_team_lead_assigner = (
+        request.user.role == Role.REPORTING_PERSON
+        and request.user.designation == Designation.TEAM_LEAD_DEVELOPER
+    )
+    show_team_lead_checkbox = is_team_lead_assigner and not is_same_team
 
     if request.method == "POST":
         formset = TaskRowFormSet(request.POST, request.FILES, prefix="tasks")
         reporting_to_id = request.POST.get("reporting_to") or None
 
         # Team Lead approval is a single checkbox for the whole submission —
-        # applies to every task row created here, not per-row. Same-team
-        # assignments never need it, regardless of what (if anything) got
+        # applies to every task row created here, not per-row. Only a real
+        # cross-team Team Lead assignment can ever set this; same-team
+        # assignments and non-Team-Lead assigners (Admin/Manager/HR/dept
+        # leads) never need it, regardless of what (if anything) got
         # POSTed for the field.
         team_lead_approved = (
-            not is_same_team and request.POST.get("team_lead_approved") == "on"
+            is_team_lead_assigner and not is_same_team
+            and request.POST.get("team_lead_approved") == "on"
         )
 
         # Snapshot *before* creating anything below — today's other tasks for
@@ -425,7 +437,7 @@ def task_assign_form(request, employee_id):
         "employee": employee,
         "formset": formset,
         "reporting_to_choices": reporting_to_choices,
-        "show_team_lead_checkbox": not is_same_team,
+        "show_team_lead_checkbox": show_team_lead_checkbox,
     }
     return render(request, "tasks/task_assign_form.html", context)
 
