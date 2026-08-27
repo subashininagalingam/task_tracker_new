@@ -14,19 +14,12 @@ class Command(BaseCommand):
         password = os.getenv("ADMIN_PASSWORD")
 
         if not all([admin_id, full_name, email, password]):
-            self.stdout.write(
-                self.style.ERROR(
-                    "Admin environment variables are missing."
-                )
-            )
+            self.stdout.write(self.style.ERROR("Admin environment variables are missing."))
             return
 
         if User.objects.filter(username=admin_id).exists():
             self.stdout.write(
-                self.style.WARNING(
-                    f"Superuser '{admin_id}' already exists."
-                )
-            )
+                self.style.WARNING(f"Superuser '{admin_id}' already exists."))
             return
 
         name_parts = full_name.strip().split(maxsplit=1)
@@ -45,8 +38,4 @@ class Command(BaseCommand):
 
         user.save()
 
-        self.stdout.write(
-            self.style.SUCCESS(
-                f"Superuser '{admin_id}' created successfully."
-            )
-        )
+        self.stdout.write(self.style.SUCCESS(f"Superuser '{admin_id}' created successfully."))
