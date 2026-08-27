@@ -3,7 +3,7 @@ Django settings for task_tracker project.
 """
 import os
 from pathlib import Path
-import dj_database_url
+# import dj_database_url
 from datetime import timedelta
 from decouple import config, Csv
 import cloudinary
@@ -79,16 +79,16 @@ WSGI_APPLICATION = 'task_tracker.wsgi.application'
 #         'PORT' :'5432',
 #     }
 # }
-# DATABASES = {
-#     'default': {
-#         'ENGINE': 'django.db.backends.sqlite3',
-#         'NAME': BASE_DIR / 'db.sqlite3',
-#     }
-# }
-
 DATABASES = {
-   'default': dj_database_url.parse(os.environ.get("DATABASE_URL"))
+    'default': {
+        'ENGINE': 'django.db.backends.sqlite3',
+        'NAME': BASE_DIR / 'db.sqlite3',
+    }
 }
+
+# DATABASES = {
+#    'default': dj_database_url.parse(os.environ.get("DATABASE_URL"))
+# }
 
 AUTH_PASSWORD_VALIDATORS = [
     {'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator'},

@@ -127,7 +127,9 @@
 
             <div class="meta">
                 {% if request.user.is_superuser %}
-                    Admin
+                    {% if request.user.designation %}
+                    <small>{{ request.user.get_designation_display }}</small>
+                    {% endif %}
                 {% else %}
                     {{ request.user.get_designation_display|default:request.user.get_role_display }}
                 {% endif %}
