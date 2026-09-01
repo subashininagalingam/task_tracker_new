@@ -11,6 +11,7 @@ class Department(models.TextChoices):
     HR = "HR", "HR"
     TRAINER = "TRAINER", "Trainer"
     BDE = "BDE", "Business Development"
+    UI_UX = "UI_UX", "UI/UX"
     OTHER = "OTHER", "Other"
 
 
