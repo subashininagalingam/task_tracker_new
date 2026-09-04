@@ -317,6 +317,22 @@ a:hover { text-decoration: underline; }
   align-items: center;
   gap: 8px;
 }
+.sidebar-foot {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-wrap: wrap;
+}
+
+.sidebar-foot .signed-label {
+    white-space: nowrap;
+}
+
+.sidebar-foot strong {
+    max-width: 200px;
+    overflow-wrap: break-word;
+}
+
 .app-shell.is-collapsed .sidebar-foot { opacity: 0; height: 0; padding: 0; border: 0; margin: 0; }
 
 .logout-btn {
