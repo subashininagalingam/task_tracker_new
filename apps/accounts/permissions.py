@@ -7,7 +7,7 @@ from apps.accounts.models import Role, Designation, Department
 DESIGNATION_DEPARTMENT_MAP = {
     Designation.TECHNICAL_LEAD: Department.DEVELOPER,
     Designation.TESTING_LEAD: Department.TESTING,
-    Designation.DIGITAL_MARKETING_LEAD: Department.MARKETING,
+    Designation.MARKETING_LEAD: Department.MARKETING,
     Designation.UI_UX_LEAD: Department.UI_UX,
 }
 

@@ -566,6 +566,8 @@ def task_assign_form(request, employee_id):
     reporting_to_choices = User.objects.filter(
         Q(is_superuser=True)                  
         | Q(designation=Designation.MANAGER) 
+        | Q(designation=Designation.TECHNICAL_LEAD)
+        | Q(assignments__designation=Designation.TECHNICAL_LEAD)
         | reporting_filter                 
     ).exclude(id=employee.id).distinct()
 
@@ -707,9 +709,7 @@ def update_task_status(request, task_id):
         if task.status == TaskStatus.COMPLETED:
             messages.error(request, "Completed tasks cannot be modified.")
             return redirect("my_tasks")
-        if task.status == TaskStatus.CANCELLED:
-            messages.error(request, "This task was cancelled — the Team Lead rejected the cross-team assignment.")
-            return redirect("my_tasks")
+        
         new_status = request.POST.get("status")
         if new_status == TaskStatus.CANCELLED:
             # Cancelling is never a self-service action — it only happens

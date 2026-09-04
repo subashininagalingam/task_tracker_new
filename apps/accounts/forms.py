@@ -158,6 +158,16 @@ class EmployeeRegistrationForm(forms.Form):
         empty_label="No reporting person",
         help_text="This employee will appear ONLY in this person's My Team roster.",
     )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        self.fields["reporting_person"].label_from_instance = lambda user: (
+        f"{user.get_full_name() or user.username} - "
+        f"{user.employee_code} - "
+        f"{user.get_role_display()}"
+    )
+        
     photo = forms.ImageField(label="Employee Photo", required=False, widget=forms.FileInput)
     password = forms.CharField(
     label="Initial password",
@@ -239,10 +249,12 @@ class EmployeeEditForm(forms.ModelForm):
     password = forms.CharField(
         label="Password",
         required=False,
-        widget=forms.TextInput(attrs={
+        widget=forms.PasswordInput(attrs={
             "class": "password-input",
             "autocomplete": "off",
-        }),
+        },
+        render_value=True,
+        ),
         help_text="Shown as currently set. Leave it exactly as-is to keep it unchanged.",
     )
 

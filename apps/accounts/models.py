@@ -49,7 +49,7 @@ class Designation(models.TextChoices):
     SOFTWARE_DEVELOPER = "SOFTWARE_DEVELOPER", "Software Developer"
     TESTING_LEAD = "TESTING_LEAD", "Testing Lead"
     TESTING = "TESTING", "QA Analyst "
-    DIGITAL_MARKETING_LEAD = "DIGITAL_MARKETING_LEAD", "Digital Marketing Lead"
+    MARKETING_LEAD = "MARKETING_LEAD", "Marketing Lead"
     DIGITAL_MARKETING_EXECUTIVE = "DIGITAL_MARKETING_EXECUTIVE", "Digital Marketing Executive"
     TRAINER = "TRAINER", "Technical Trainer"
     BDE = "BDE", "Business Development Executive"

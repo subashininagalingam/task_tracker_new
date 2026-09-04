@@ -249,7 +249,7 @@ def employee_edit(request, pk):
 def _task_counts_for(user):
     tasks = Task.objects.filter(assigned_to=user)
     completed = tasks.filter(status=TaskStatus.COMPLETED).count()
-    active = tasks.exclude(status__in=[TaskStatus.COMPLETED, TaskStatus.CANCELLED]).count()
+    active = tasks.exclude(status__in=[TaskStatus.COMPLETED, TaskStatus.BLOCKED]).count()
     return completed, active
 
 
