@@ -9,6 +9,19 @@
         integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
 <link rel="stylesheet"
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+
+<script>
+(function () {
+    try {
+        if (localStorage.getItem("tt-sidebar-collapsed") === "1") {
+            document.documentElement.classList.add("sidebar-collapsed-preload");
+        }
+    } catch (e) {
+        // Ignore localStorage errors
+    }
+})();
+</script>
+
 <link rel="stylesheet" href="{% static 'css/main.css' %}">
 {% block extra_head %}{% endblock %}
 
@@ -21,12 +34,9 @@
 
   <nav class="sidebar" data-sidebar>
     <div class="sidebar-brand">
-      <!-- <div class="brand-logo">T</div> -->
       <img src="{% static 'image/logo.jpeg' %}" alt="photo" class="brand-logo">
-      <div class="brand-name">Task Tracker<span>E2E Solutions</span></div>
-      <!-- <button type="button" class="sidebar-collapse-btn" data-sidebar-collapse-toggle aria-label="Collapse sidebar">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
-      </button> -->
+      <div class="brand-name">Task Tracker<span>IT Services and IT Training</span></div>
+      
     </div>
     <div class="sidebar-nav">
       <div class="nav-eyebrow">Menu</div>
